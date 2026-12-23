@@ -28,7 +28,7 @@ Continual reinforcement learning (CRL) agents normally pay an **always-on neural
 ## Architecture & Lifecycle
 
 ![APTO-v6 Metabolic Compilation Lifecycle](figures/fig3_architecture_lifecycle.png)
-*Figure 3: Five-stage APTO-v6 lifecycle separating mutable learning (`ADAPT`) from immutable native execution (`FULL_CRUISE`).*
+*Figure 1 (matches PDF): Five-stage APTO-v6 lifecycle separating mutable learning (`ADAPT`) from immutable native execution (`FULL_CRUISE`).*
 
 ### How It Works
 
@@ -58,7 +58,7 @@ All numbers come from single-threaded (`1t`) Win32 Job Object CPU accounting (`Q
 | **M6.2 Live OS Fault Soak (`100k`, `0.457 s`)** | **`20/20` (`100%`) contained** (`0xC0000005`, `0xDEADC0DE`, `0xC0000017`, `0x00000002`), **`0`** host crashes, max RSS `Δ = +536 KB`, **`0`** leaked PIDs |
 
 ![Track 1 Silicon Crossover and Empirical Amdahl's Law](figures/fig1_metabolic_crossover.png)
-*Figure 1: (A) Track 1 cumulative OS CPU-seconds (5-seed mean ± 1 SD) with both external (`2k`) and same-teacher (`10k`) crossover points. (B) Empirical Amdahl's Law validation across high-$f$ Track 1 and low-$f$ Track 2.*
+*Figure 2 (matches PDF): (A) Track 1 cumulative OS CPU-seconds (5-seed mean ± 1 SD) with both external (`2k`) and same-teacher (`10k`) crossover points. (B) Empirical Amdahl's Law validation across high-$f$ Track 1 and low-$f$ Track 2.*
 
 ### Track 1 — `InvertedPendulum-v5` (`100k` steps, 5 abrupt flips, seeds `0..4`, Mean ± SD)
 
@@ -79,7 +79,7 @@ All numbers come from single-threaded (`1t`) Win32 Job Object CPU accounting (`Q
 ### Track 2 — `UnderactuatedPend-v6` (Non-LQR, `raw_r = 0.417`, seeds `0..4`, Mean ± SD)
 
 ![Track 2 Non-LQR Continual Adaptation and Live Win32 OS Fault Containment](figures/fig2_nonlqr_and_faults.png)
-*Figure 2: (A) Track 2 per-regime returns highlighting polarity-inverted `B`/`B2` (`3.91×` / `2.79×` vs. `PPO`). (B) Live 100k-tick OS & VM fault containment recovery latency (`20/20`, `0` host crashes, max RSS `Δ = +536 KB`).*
+*Figure 3 (matches PDF): (A) Track 2 per-regime returns highlighting polarity-inverted `B`/`B2` (`3.91×` / `2.79×` vs. `PPO`). (B) Live 100k-tick OS & VM fault containment recovery latency (`20/20`, `0` host crashes, max RSS `Δ = +536 KB`).*
 
 | Agent | CumRew ↑ | `B` / `B2` | OS CPU (s) ↓ | Rew/CPU-s ↑ | FLOPs/step | Cruise% | Rec/ZWR | TF |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
