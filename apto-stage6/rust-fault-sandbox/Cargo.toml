@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "apto-fault-sandbox"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

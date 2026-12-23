@@ -1,0 +1,22 @@
+{
+  "env_id": "UnderactuatedPend-v6",
+  "obs_coords": "[theta, theta_dot]",
+  "r_zero": 0.43,
+  "r_linear_best": 114.14,
+  "w_linear_best": [
+    -7.6749,
+    -1.3939
+  ],
+  "b_linear_best": 0.0049,
+  "sb3_15k_A1": 273.73,
+  "np_15k_A1": 268.92,
+  "sb3_15k_B": 294.18,
+  "np_15k_B": 204.06,
+  "sb3_15k_C": 132.35,
+  "np_15k_C": 166.5,
+  "raw_lqr_ratio": 0.417,
+  "norm_lqr_ratio": 0.416,
+  "lqr_impossible_pass": true,
+  "ppo_learnable_pass": true,
+  "wall_s": 66.17
+}
