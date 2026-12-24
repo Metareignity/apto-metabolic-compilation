@@ -20,6 +20,7 @@
   urlcolor=blue!60!black
 }
 \raggedbottom
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
 
 \title{\textbf{Metabolic Compilation:\\Distilling Plastic Neural Policies into\\Verified Native-VM Reflexes for Continual Control}}
 
@@ -68,6 +69,7 @@ Because both \emph{Shadow} and \emph{Cruise} run at reflex cost, the theoretical
   \item \textbf{Two-track Amdahl validation:} High-cruise MuJoCo balancing ($f_{\mathrm{adapt}}=13.3\%$) and low-cruise nonlinear swing-up ($f_{\mathrm{adapt}}=77.7\%$) matching Eq.~\eqref{eq:amdahl}.
 \end{enumerate}
 
+\newpage
 \section{Related Work}
 \label{sec:related}
 
@@ -93,7 +95,7 @@ The Simplex Architecture~\cite{sha2001simplex} guards an agile controller with a
   \label{fig:arch}
 \end{figure*}
 
-\begin{tcolorbox}[colback=blue!3!white,colframe=blue!45!black,boxrule=0.7pt,arc=2mm,left=6pt,right=6pt,top=5pt,bottom=5pt,title=\textbf{\small Execution Trace: One Track~1 Seed (\texttt{InvertedPendulum-v5})}]
+\begin{tcolorbox}[colback=blue!3!white,colframe=blue!45!black,boxrule=0.7pt,arc=2mm,left=6pt,right=6pt,top=5pt,bottom=5pt,halign title=left,title=\textbf{\small Execution Trace: One Track~1 Seed (\texttt{InvertedPendulum-v5})}]
 \small
 \textbf{Steps 0--4k (\emph{Adapt}):} Pure-NumPy PPO learns balancing in $A_1$.\\
 \textbf{Step 4k (\emph{Compile $\to$ Verify $\to$ Shadow Trial}):} PTGE distills the deterministic policy into a 75-op Rust-VM reflex, checks parity and edge inputs inline, verifies 500 live zero-fall steps, saves Slot~0, and parks the learner.\\
@@ -143,7 +145,7 @@ We compare APTO-v6 against: untouched SB3~\cite{raffin2021sb3} \textbf{PPO}~\cit
 \subsection{Cruising Cost Breakdown}
 Table~\ref{tab:silicon_faults} measures Track~1 cruising overhead directly. Pure Rust-VM execution with per-tick drift monitoring completes 100k ticks in 0.125\,s (1.132\,$\mu$s/tick). Calling it from Python via \texttt{ctypes} takes 0.734\,s standalone (\textbf{87.7$\times$} below PPO's 64.359\,s algorithmic budget) and 3.688\,s with MuJoCo, leaving 0.469\,s marginal overhead (\textbf{137.2$\times$} below budget). Marginal cost is lower than standalone because subtracting \texttt{EnvFloor} removes the shared 100k-iteration Python loop harness.
 
-\subsection{Track~1: High-Cruise Control ($f_{\mathrm{adapt}}=13.3\%$)}
+\subsection{Track~1: High-Cruise \mbox{($f_{\mathrm{adapt}}=13.3\%$)}}
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.90\textwidth]{figures/fig1_metabolic_crossover.pdf}
@@ -166,11 +168,18 @@ APTO-v6 crosses below PPO at 2k steps on every seed and below \texttt{NoCruise} 
   \label{fig:timeline_breakdown}
 \end{figure*}
 
-\subsection{Track~2: Low-Cruise Nonlinear Control ($f_{\mathrm{adapt}}=77.7\%$)}
+\subsection{Track~2: Low-Cruise \mbox{($f_{\mathrm{adapt}}=77.7\%$)}}
 
 Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2} evaluate the exact same codebase on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected the 84-op compact $\tanh$ network. APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.
 
 \textbf{Reward comparison.} On raw cumulative reward, APTO-v6 trails untouched PPO by \textbf{$-$16.2\%} (not statistically significant; Table~\ref{tab:track2_ci}). Two factors explain this: high cross-seed swing-up variance and the 70\%/30\% schedule asymmetry. On inverted blocks ($B,B_2$; 30\% of steps), PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return; on the four positive-polarity blocks (70\% of steps), non-resetting PPO retains a cumulative advantage.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/fig2_track2_returns.pdf}
+  \caption{\textbf{Track~2 mean episode return per regime (5-seed mean $\pm$ 1\,SD).} Shaded bands mark polarity-inverted blocks ($B,B_2$), where untouched PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return.}
+  \label{fig:track2}
+\end{figure*}
 
 \section{Limitations and Future Work}
 \label{sec:limits}
@@ -181,20 +190,13 @@ Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2} evaluat
   \item \textbf{Scale and hardware scope.} Evaluations use $N=5$ seeds, single-actuator tasks ($\mathrm{act\_dim}=1$, $\le$128 ops), and one CPU thread; multi-joint robotics and GPU perception require vectorized VM opcodes, asynchronous buffers, and hardware power telemetry.
 \end{enumerate}
 
+\FloatBarrier
 \section{Conclusion}
 \label{sec:conclusion}
 Metabolic Compilation separates continual learning from routine control: heavy neural updates run only on novel shifts, while mastered policies execute as compact, verified Rust-VM reflexes watched by a decoupled native dynamics monitor that handles returning regimes without waking the learner. Two-track experiments confirm three-mode Amdahl's Law---delivering large CPU and stability gains when regimes permit cruising and modest gains when learning dominates---providing a clean foundation for more energy-frugal continual autonomy.
 
 \section{Reproducibility}
 All figures, tables, per-seed breakdowns, and statistics regenerate from the archived telemetry files via \texttt{scripts/make\_paper1\_artifacts.py}. Both Rust crates and the \textbf{22/22} test suite are included in the public repository.
-
-\vspace{8pt}
-\noindent\begin{minipage}{\columnwidth}
-  \centering
-  \includegraphics[width=0.98\columnwidth]{figures/fig2_track2_returns.pdf}
-  \captionof{figure}{\textbf{Track~2 mean episode return per regime (5-seed mean $\pm$ 1\,SD).} Shaded bands mark polarity-inverted blocks ($B,B_2$), where untouched PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return.}
-  \label{fig:track2}
-\end{minipage}
 
 \FloatBarrier
 \appendix
@@ -261,6 +263,7 @@ Agent (Track) & \texttt{n\_epochs} & \texttt{lr} & $\gamma$ / $\lambda_{\mathrm{
 \section{Metering, Bounds \& Track~2 MDP}
 \label{app:protocol}
 
+{\raggedright
 \begin{itemize}
   \item \textbf{Single-thread enforcement:} \texttt{OMP\_NUM\_THREADS=1}, \texttt{MKL\_NUM\_THREADS=1}, \texttt{OPENBLAS\_NUM\_THREADS=1}, \texttt{VECLIB\_MAXIMUM\_THREADS=1}, \texttt{NUMEXPR\_NUM\_THREADS=1}, \texttt{XLA\_FLAGS} single-thread Eigen, and \texttt{torch.set\_num\_threads(1)} / \texttt{set\_num\_interop\_threads(1)} before training.
   \item \textbf{Hardware \& power:} AMD Ryzen~7~7730U (8c/16t), Windows~11, AC power (\texttt{BatteryStatus=2}), \texttt{SetThreadExecutionState} sleep inhibit, metered via \texttt{QueryInformationJobObject}. Track~1 $\mathrm{TF}\in[0.919, 0.990]$, $\mathrm{ssTF}\in[0.980, 1.000]$; Track~2 $\mathrm{TF}\in[0.966, 0.998]$, $\mathrm{ssTF}\in[0.989, 1.001]$.
@@ -271,7 +274,7 @@ Agent (Track) & \texttt{n\_epochs} & \texttt{lr} & $\gamma$ / $\lambda_{\mathrm{
   \]
   integrated via semi-implicit Euler with 2 substeps of $h=0.025$ per env step ($dt=0.05$), $\dot{\theta}\in[-8.0, 8.0]$, $\theta$ wrapped to $[-\pi,\pi)$, action clipped to $u\in[-2.0, 2.0]$, episode horizon 200 steps, initial state $\theta_0 = s\cdot\mathcal{U}(2.2, 3.14)$ ($s\in\{-1,+1\}$ w.p.\ 0.5), $\dot{\theta}_0\sim\mathcal{U}(-0.6, 0.6)$, and dense reward $r_t = 0.5(1+\cos\theta) + \exp(-3\theta^2) - 0.02\min(\dot{\theta}^2, 9.0) - 0.005u^2$. Regimes $(g, \mathrm{act\_scale}, c_d)$: $A:(1.00, +1.00, 0.15)$, $B:(1.00, -1.00, 0.15)$, $C:(1.08, +0.85, 0.18)$. Linearity bounds: zero-action 0.43, best clipped-affine 114.14 ($w=[-7.6749,-1.3939], b=0.0049$), SB3 PPO 15k: $A_1=273.73, B=294.18, C=132.35$ ($\mathrm{raw\_r}=0.417$, $\mathrm{norm\_r}=0.416$).
   \item \textbf{Zero-oracle assertion:} \texttt{info == \{\}} verified on every reset and step across both tracks.
-\end{itemize}
+\end{itemize}\par}
 
 \section{Per-Seed Breakdown}
 \label{app:perseed}
@@ -281,13 +284,13 @@ Tables~\ref{tab:perseed_t1} and~\ref{tab:perseed_t2} report all 55 individual be
 \input{tables/paper1_perseed_tables.tex}
 
 \FloatBarrier
-\section{Out-of-Process OS Sandbox Prototype}
+\section{OS Sandbox Prototype}
 \label{app:sandbox}
 
-\small
-Tracks~1--2 execute interpreted Rust-VM bytecode in-process. To validate OS-level isolation for future native-code backends, \texttt{rust-fault-sandbox/} runs out-of-process child test binaries inside Win32 Job Objects (\texttt{JOB\_OBJECT\_LIMIT\_KILL\_ON\_JOB\_CLOSE}, 64\,MB commit cap, 50\,ms watchdog, suppressed \texttt{WerFault.exe} dialogs, and \texttt{PAGE\_READONLY} shared memory). Over a 100k-tick soak, Table~\ref{tab:sandbox_soak} shows 20/20 injected faults contained cleanly with zero host crashes and zero leaked child processes. Every Win32 primitive maps directly to Linux equivalents: Job Objects $\leftrightarrow$ \texttt{cgroups v2}, read-only shared memory $\leftrightarrow$ \texttt{mprotect(PROT\_READ)}, and syscall filtering $\leftrightarrow$ \texttt{seccomp-bpf}.
-\normalsize
+{\small\raggedright
+Tracks~1--2 execute interpreted Rust-VM bytecode in-process. To validate OS-level isolation for future native-code backends, \texttt{rust-fault-sandbox/} runs out-of-process child test binaries inside Win32 Job Objects (\texttt{JOB\_OBJECT\_LIMIT\_KILL\_ON\_JOB\_CLOSE}, 64\,MB commit cap, 50\,ms watchdog, suppressed \texttt{WerFault.exe} dialogs, and \texttt{PAGE\_READONLY} shared memory). Over a 100k-tick soak, Table~\ref{tab:sandbox_soak} shows 20/20 injected faults contained cleanly with zero host crashes and zero leaked child processes. Every Win32 primitive maps directly to Linux equivalents: Job Objects $\leftrightarrow$ \texttt{cgroups v2}, read-only shared memory $\leftrightarrow$ \texttt{mprotect(PROT\_READ)}, and syscall filtering $\leftrightarrow$ \texttt{seccomp-bpf}.\par}
 
+\newpage
 \input{tables/paper1_sandbox_table.tex}
 
 \clearpage
