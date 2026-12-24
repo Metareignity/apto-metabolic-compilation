@@ -1,6 +1,6 @@
 # Metabolic Compilation: Compressing Plastic Neural Policies into OS-Isolated Native Reflexes for Continual Control
 
-**M Hammad Masood** · **Metareignity** ([metareignity.com](https://metareignity.com)) · December 2026 · Public Preprint Draft (`arXiv v1`)
+**M Hammad Masood** · **[Metareignity](https://metareignity.com)** · December 2026 · Public Preprint Draft (`arXiv v1`)
 **Code & Telemetry:** [github.com/Metareignity/apto-metabolic-compilation](https://github.com/Metareignity/apto-metabolic-compilation)
 
 ---
