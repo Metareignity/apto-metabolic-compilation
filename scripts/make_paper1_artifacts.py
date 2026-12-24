@@ -242,6 +242,20 @@ def compute_stats(aud: List[Dict], fs: List[Dict], bnd: Dict, t1: List[Dict], t2
                 cruise_bin_cpus.append(dcpu)
                 cruise_bin_fl.append(dfl)
 
+    # Track 1 mode timeline & zero-wake recall counts per 2k bin (across 5 seeds)
+    n_bins = len(steps_grid)
+    tl_adapt = np.zeros((5, n_bins), dtype=np.float64)
+    tl_shadow = np.zeros((5, n_bins), dtype=np.float64)
+    tl_cruise = np.zeros((5, n_bins), dtype=np.float64)
+    tl_zwr = np.zeros(n_bins, dtype=np.int64)
+    for s_i, r in enumerate(by_t1["APTO-v6"]):
+        for b in r["bins"]:
+            bi = int(b["bin_idx"])
+            tl_adapt[s_i, bi] = 100.0 * float(b["mode_frac_adapt"])
+            tl_shadow[s_i, bi] = 100.0 * float(b["mode_frac_shadow"])
+            tl_cruise[s_i, bi] = 100.0 * float(b["mode_frac_cruise"])
+            tl_zwr[bi] += int(b.get("zero_wake_recalls", 0))
+
     # Track 2
     t2_agents = ["APTO-v6", "APTO-v6-NoArchive", "APTO-v6-NoCruise", "PPO", "PPO-Archive", "Linear-LQR-Best"]
     by_t2 = {ag: sorted([r for r in t2 if r["agent"] == ag], key=lambda r: int(r["seed"])) for ag in t2_agents}
@@ -331,6 +345,12 @@ def compute_stats(aud: List[Dict], fs: List[Dict], bnd: Dict, t1: List[Dict], t2
         "bin_curves": bin_curves,
         "by_t1": by_t1,
         "by_t2": by_t2,
+        "t1_timeline": {
+            "adapt_mean": np.mean(tl_adapt, axis=0),
+            "shadow_mean": np.mean(tl_shadow, axis=0),
+            "cruise_mean": np.mean(tl_cruise, axis=0),
+            "zwr_counts": tl_zwr,
+        },
         "t1_agg": t1_agg,
         "t1_ci": t1_ci,
         "t1_tcross": {
@@ -728,6 +748,113 @@ def make_fig3_track2_faults(st: Dict) -> None:
     plt.close(fig)
 
 
+def make_fig4_timeline_and_breakdown(st: Dict) -> None:
+    """Figure 4: (A) Track 1 Sleep/Wake metabolic timeline (0->100k, 5-seed mean) + ZWR markers,
+    (B) Track 1 vs. Track 2 OS CPU speedup decomposition (Framework vs. Compilation).
+    """
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.15), gridspec_kw={"width_ratios": [1.30, 1.0]})
+
+    # Panel A: Stepped 100% stacked bar / area timeline across 50 x 2k-step bins
+    x_left = (st["steps_grid"] - 2000.0) / 1000.0
+    tl = st["t1_timeline"]
+    c_m = tl["cruise_mean"]
+    s_m = tl["shadow_mean"]
+    a_m = tl["adapt_mean"]
+    zwr = tl["zwr_counts"]
+
+    # Crisp 2k-wide stacked bars with zero gaps read cleanly as a continuous timeline
+    bw = 2.0
+    ax1.bar(x_left, c_m, width=bw, align="edge", color=OI["green"], alpha=0.86, edgecolor="none",
+            label=f"FULL_CRUISE ({st['t1_agg']['APTO-v6']['cruise'][0]:.1f}%)", zorder=2)
+    ax1.bar(x_left, s_m, bottom=c_m, width=bw, align="edge", color=OI["blue"], alpha=0.92, edgecolor="none",
+            label=f"SHADOW_VERIFY ({st['t1_agg']['APTO-v6']['shadow']:.1f}%)", zorder=2)
+    ax1.bar(x_left, a_m, bottom=c_m + s_m, width=bw, align="edge", color=OI["orange"], alpha=0.90, edgecolor="none",
+            label=f"ADAPT ({st['t1_agg']['APTO-v6']['adapt']:.1f}%)", zorder=2)
+
+    for flip_k in (20, 35, 50, 65, 80):
+        ax1.axvline(flip_k, color="#222222", linestyle="--", linewidth=0.95, alpha=0.72, zorder=4)
+    for lbl, x_pos in [("A1", 10), ("B", 27.5), ("C", 42.5), ("A2", 57.5), ("B2", 72.5), ("A3", 90)]:
+        ax1.text(x_pos, 105.0, lbl, ha="center", va="center", fontsize=7.8, color="#333333", fontweight="bold")
+
+    # Mark exact bins with zero-wake archive recalls (total across 5 seeds)
+    zwr_xs, zwr_ys, zwr_txts = [], [], []
+    for bi, cnt in enumerate(zwr):
+        if cnt > 0:
+            xc = (st["steps_grid"][bi] - 1000.0) / 1000.0
+            zwr_xs.append(xc)
+            zwr_ys.append(93.0)
+            zwr_txts.append(f"{cnt}/5")
+    if zwr_xs:
+        ax1.scatter(zwr_xs, zwr_ys, marker="D", s=54, color=OI["blue"], edgecolor="white", linewidth=1.0,
+                    label="Zero-wake recalls (ZWR)", zorder=6)
+        for xc, yc, txt in zip(zwr_xs, zwr_ys, zwr_txts):
+            ax1.text(xc + 0.0, yc - 9.5, txt, ha="center", va="top", fontsize=6.9, fontweight="bold",
+                     color="#003E63", bbox=dict(boxstyle="round,pad=0.14", fc="white", ec=OI["blue"], lw=0.7, alpha=0.95), zorder=7)
+
+    ax1.set_xlim(0, 100)
+    ax1.set_ylim(0, 111)
+    ax1.set_xlabel("Environment Steps (thousands)")
+    ax1.set_ylabel("Mean Time in Mode (%)")
+    ax1.set_title("(A) Track 1 Sleep/Wake Timeline (5-seed Mean)")
+    ax1.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=4,
+        frameon=True, framealpha=0.96, edgecolor="#dddddd", fontsize=7.2, columnspacing=0.85, handletextpad=0.4,
+    )
+    ax1.grid(axis="y", color="#ffffff", alpha=0.25, linewidth=0.6, zorder=3)
+
+    # Panel B: OS CPU Speedup Decomposition (Track 1 vs. Track 2)
+    t1_ppo = st["t1_agg"]["PPO"]["cpu"][0]
+    t1_nc = st["t1_agg"]["APTO-v6-NoCruise"]["cpu"][0]
+    t1_ap = st["t1_agg"]["APTO-v6"]["cpu"][0]
+    t2_ppo = st["t2_agg"]["PPO"]["cpu"][0]
+    t2_nc = st["t2_agg"]["APTO-v6-NoCruise"]["cpu"][0]
+    t2_ap = st["t2_agg"]["APTO-v6"]["cpu"][0]
+    t_env1 = st["m60"]["t_env"]
+
+    # Y positions with clean visual gap separating Track 1 and Track 2
+    ys = np.array([5.0, 4.15, 3.30, 1.90, 1.05, 0.20])
+    vals = [t1_ppo, t1_nc, t1_ap, t2_ppo, t2_nc, t2_ap]
+    cols = [OI["vermilion"], OI["orange"], OI["blue"], OI["vermilion"], OI["orange"], OI["blue"]]
+    ylbls = [
+        "T1: PPO (SB3)",
+        "T1: NoCruise",
+        "T1: APTO-v6",
+        "T2: PPO (SB3)",
+        "T2: NoCruise",
+        "T2: APTO-v6",
+    ]
+    bars = ax2.barh(ys, vals, height=0.62, color=cols, edgecolor="white", linewidth=0.6, zorder=3)
+    # Mark measured Track 1 MuJoCo EnvFloor (3.22s) only on Track 1 bars
+    for yi in ys[:3]:
+        ax2.barh([yi], [t_env1], height=0.62, color="#222222", alpha=0.22, edgecolor="none", zorder=4)
+    ax2.plot([], [], color="#222222", alpha=0.28, lw=6, label=f"Track 1 EnvFloor ({t_env1:.1f} s)")
+
+    for bar, v in zip(bars, vals):
+        ax2.text(v + 1.4, bar.get_y() + bar.get_height() / 2.0, f"{v:.1f} s",
+                 va="center", ha="left", fontsize=7.6, fontweight="bold", color="#222222")
+
+    # Crisp fold-reduction callouts placed directly in whitespace
+    ax2.text(101.0, 4.58, f"2.54×\nframework", ha="right", va="center", fontsize=6.9, color="#8A3B00", fontweight="bold")
+    ax2.text(101.0, 3.40, f"2.35× compile\n(5.97× total)", ha="right", va="center", fontsize=6.9, color="#004E7C", fontweight="bold")
+    ax2.text(101.0, 1.48, f"3.77×\nframework", ha="right", va="center", fontsize=6.9, color="#8A3B00", fontweight="bold")
+    ax2.text(101.0, 0.30, f"1.07× compile\n(4.03× total, n.s.)", ha="right", va="center", fontsize=6.9, color="#004E7C", fontweight="bold")
+
+    ax2.axhline(2.60, color="#dddddd", linestyle="-", linewidth=0.9, zorder=1)
+    ax2.set_yticks(ys)
+    ax2.set_yticklabels(ylbls, fontsize=7.9, fontweight="bold")
+    ax2.set_xlim(0, 105)
+    ax2.set_xlabel("Mean OS CPU-Seconds (100k steps, 1t Job Object)")
+    ax2.set_title("(B) Where the Speedup Comes From")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=1,
+               frameon=True, framealpha=0.96, edgecolor="#dddddd", fontsize=7.3)
+    ax2.grid(axis="x", color="#eeeeee", linewidth=0.7, zorder=0)
+
+    fig.tight_layout(w_pad=2.3)
+    fig.savefig(FIG_DIR / "fig4_timeline_and_breakdown.pdf", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "fig4_timeline_and_breakdown.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def make_tables_and_manifest(st: Dict, integ: Dict) -> None:
     t1 = st["t1_agg"]
     t1c = st["t1_ci"]
@@ -1017,6 +1144,7 @@ def main() -> int:
     make_fig1_architecture()
     make_fig2_crossover_amdahl(st)
     make_fig3_track2_faults(st)
+    make_fig4_timeline_and_breakdown(st)
     make_tables_and_manifest(st, integ)
 
     print("[OK] All integrity checks passed (0 mismatches)")

@@ -56,6 +56,8 @@ All Track 1 paired differences achieve exact two-sided sign-flip `p_perm = 0.062
 
 ![Track 2 Non-LQR and OS Fault Containment](figures/fig2_nonlqr_and_faults.png)
 
+![Track 1 Sleep/Wake Timeline and Speedup Breakdown](figures/fig4_timeline_and_breakdown.png)
+
 *Reward comparison:* On Track 2, `APTO-v6` beats `Linear-LQR-Best` by **`+25,658.0`** (`p_perm = 0.0625`), runs **`4.03×` faster** than `PPO` (`3.77×` framework gap; `1.07×` same-learner, `p_perm = 0.4375`), retains **`3.91×` / `2.79×`** higher return on inverted blocks (`B, B2`), and promotes `15/15` non-LQR `compact_tanh_mlp(84)` reflexes. Against untouched `PPO`, `APTO-v6` trails by **`-16.2%`** (`-9,957.4`, Boot CI `[-20,659.2, +744.4]`, *t* CI `[-27,558.3, +7,643.5]`, `p_perm = 0.2500`), reflecting high swing-up variance and the 70%/30% positive-vs.-inverted schedule asymmetry.
 
 ## 3. Limitations & Portability

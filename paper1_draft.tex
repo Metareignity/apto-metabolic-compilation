@@ -156,7 +156,7 @@ Table~\ref{tab:silicon_faults} (top) measures Track~1 cruising overhead directly
   \label{fig:crossover}
 \end{figure*}
 
-Tables~\ref{tab:track1}--\ref{tab:track1_ci} and Figure~\ref{fig:crossover} show consistent gains on every seed ($p_{\mathrm{perm}}=0.0625$ across all contrasts):
+Tables~\ref{tab:track1}--\ref{tab:track1_ci} and Figures~\ref{fig:crossover}--\ref{fig:timeline_breakdown} show consistent gains on every seed ($p_{\mathrm{perm}}=0.0625$ across all contrasts):
 \begin{itemize}
   \item \textbf{Framework vs.\ compilation:} Compared to untouched SB3 PPO, pure-NumPy \texttt{NoCruise} accounts for a \textbf{2.54$\times$} framework gap; compilation adds a further \textbf{2.35$\times$} total CPU speedup (2.81$\times$ env-subtracted; 6.75$\times$ FLOPs), yielding \textbf{5.97$\times$} less CPU and \textbf{22.37$\times$} fewer falls overall.
   \item \textbf{Beyond archiving alone:} APTO-v6 runs \textbf{7.38$\times$} faster with \textbf{6.89$\times$} fewer falls than \texttt{PPO-Archive}. Against \texttt{NoArchive}, zero-wake recalls (2.4/2.4 mean, zero Watchdog demotions) cut falls by 2.12$\times$ and CPU by 1.30$\times$.
@@ -170,6 +170,13 @@ APTO-v6 crosses below PPO at 2k steps on every seed and below \texttt{NoCruise} 
   \includegraphics[width=0.84\textwidth]{figures/fig2_nonlqr_and_faults.pdf}
   \caption{\textbf{APTO-v6 handles polarity-inverted nonlinear swing-up and contains 20/20 standalone OS/VM faults.} (A)~Track~2 mean episode return per regime (5-seed mean $\pm$ 1\,SD); shaded bands mark inverted blocks ($B,B_2$) where PPO collapses. (B)~Recovery latency for 20 injected faults in the standalone out-of-process soak (zero host crashes, $+536$\,KB max RSS growth, zero leaked processes).}
   \label{fig:track2_faults}
+\end{figure*}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig4_timeline_and_breakdown.pdf}
+  \caption{\textbf{Track~1 spends 85.4\% of steps in reflex cruising, and total speedups cleanly split into framework versus compilation gains.} (A)~Mean fraction of steps per 2k-step bin in \emph{Full Cruise}, \emph{Shadow Verify}, and \emph{Adapt} across five seeds; diamond markers indicate total zero-wake archive recalls (ZWR) triggered at each bin. (B)~OS CPU-seconds comparing untouched SB3 PPO, same-teacher \texttt{NoCruise}, and \texttt{APTO-v6} on both tracks, separating PyTorch-vs.-NumPy framework overhead from compilation speedup.}
+  \label{fig:timeline_breakdown}
 \end{figure*}
 
 Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2_faults}(A) evaluate the exact same codebase on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected \texttt{compact\_tanh\_mlp} (84 ops). APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.

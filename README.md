@@ -57,6 +57,9 @@ All runs use single-threaded (`1t`) Win32 Job Object CPU accounting (`QueryInfor
 ![Track 1 Silicon Crossover and Three-Mode Amdahl's Law](figures/fig1_metabolic_crossover.png)
 *Figure 2: (A) Track 1 cumulative OS CPU-seconds (5-seed mean ± 1 SD). (B) Exact three-mode Amdahl's Law (`1 / f_adapt`) bounding both Track 1 and Track 2.*
 
+![Track 1 Sleep/Wake Timeline and Speedup Breakdown](figures/fig4_timeline_and_breakdown.png)
+*Figure 4: (A) Mean time spent in `FULL_CRUISE` (`85.4%`), `SHADOW_VERIFY` (`1.3%`), and `ADAPT` (`13.3%`) across Track 1 with exact zero-wake recall counts. (B) OS CPU breakdown separating PyTorch-vs.-NumPy framework overhead from compilation speedup on both tracks.*
+
 ### Track 1 — `InvertedPendulum-v5` (`100k`, 5 abrupt flips, seeds `0..4`, Mean ± SD)
 
 | Agent | Falls ↓ | CumRew ↑ | OS CPU (s) ↓ | Rew/CPU-s ↑ | FLOPs/step | Cruise% | Rec/ZWR | WD | TF |
@@ -118,7 +121,8 @@ apto-metabolic-compilation/
 │   ├── fig1_architecture_lifecycle.{pdf,png}
 │   ├── fig1_metabolic_crossover.{pdf,png}
 │   ├── fig2_nonlqr_and_faults.{pdf,png}
-│   └── fig3_architecture_lifecycle.{pdf,png}
+│   ├── fig3_architecture_lifecycle.{pdf,png}
+│   └── fig4_timeline_and_breakdown.{pdf,png}
 ├── tables/
 │   ├── paper1_tables.tex             # Generated Tables 1–5 (Boot + t CIs + p_perm)
 │   ├── paper1_perseed_tables.tex     # Generated Appendix C (55 per-seed rows)
