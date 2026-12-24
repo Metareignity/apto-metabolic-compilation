@@ -320,44 +320,47 @@ def make_fig1(st: Dict) -> None:
         ax1.plot(x_k, m, color=col, linestyle=ls, linewidth=lw, label=label, zorder=3)
         ax1.fill_between(x_k, np.maximum(0.0, m - s), m + s, color=col, alpha=0.14, linewidth=0, zorder=2)
 
-    # Annotate external t_cross (vs PPO) and same-teacher t_cross (vs NoCruise)
+    # Annotate external t_cross (vs PPO) and same-teacher t_cross (vs NoCruise) — ZERO curve overlap!
     tc_ppo = st["t1_tcross"]["vs_ppo_mean"]
     tc_nc = st["t1_tcross"]["vs_nocruise_mean"]
     if tc_ppo > 0:
         idx_p = int(tc_ppo // 2000 - 1)
         yp = st["bin_curves"]["APTO-v6"]["mean"][idx_p]
-        ax1.scatter([tc_ppo / 1000.0], [yp], color=OI["vermilion"], s=36, zorder=5, edgecolor="white", linewidth=0.8)
+        ax1.scatter([tc_ppo / 1000.0], [yp], color=OI["vermilion"], s=40, zorder=6, edgecolor="white", linewidth=0.9)
         ax1.annotate(
-            f"$t_{{\\mathrm{{cross}}}}$ vs. PPO\n{tc_ppo // 1000}k steps",
+            f"$t_{{\\mathrm{{cross}}}}$ vs. PPO: {tc_ppo // 1000}k steps",
             xy=(tc_ppo / 1000.0, yp),
-            xytext=(12.5, 25.0),
-            fontsize=7.8,
+            xytext=(3.2, 34.0),
+            fontsize=7.6,
             color=OI["vermilion"],
             fontweight="bold",
-            arrowprops=dict(arrowstyle="->", color=OI["vermilion"], lw=1.0),
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=OI["vermilion"], alpha=0.95, lw=0.75),
+            arrowprops=dict(arrowstyle="->", color=OI["vermilion"], lw=1.05, shrinkB=4),
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=OI["vermilion"], alpha=0.97, lw=0.8),
+            zorder=7,
         )
     if tc_nc > 0:
         idx_n = int(tc_nc // 2000 - 1)
         yn = st["bin_curves"]["APTO-v6"]["mean"][idx_n]
-        ax1.scatter([tc_nc / 1000.0], [yn], color=OI["orange"], s=36, zorder=5, edgecolor="white", linewidth=0.8)
+        ax1.scatter([tc_nc / 1000.0], [yn], color=OI["orange"], s=40, zorder=6, edgecolor="white", linewidth=0.9)
         ax1.annotate(
-            f"$t_{{\\mathrm{{cross}}}}$ vs. NoCruise\n{tc_nc // 1000}k steps",
+            f"$t_{{\\mathrm{{cross}}}}$ vs. NoCruise: {tc_nc // 1000}k steps",
             xy=(tc_nc / 1000.0, yn),
-            xytext=(36.0, 2.0),
-            fontsize=7.8,
+            xytext=(24.0, -7.8),
+            fontsize=7.6,
             color="#9A6700",
             fontweight="bold",
-            arrowprops=dict(arrowstyle="->", color=OI["orange"], lw=1.0),
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=OI["orange"], alpha=0.95, lw=0.75),
+            arrowprops=dict(arrowstyle="->", color=OI["orange"], lw=1.05, shrinkB=4),
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=OI["orange"], alpha=0.97, lw=0.8),
+            zorder=7,
         )
 
+    ax1.axhline(0.0, color="#dddddd", linewidth=0.7, zorder=0)
     ax1.set_xlim(0, 100)
-    ax1.set_ylim(0, 110)
+    ax1.set_ylim(-13, 110)
     ax1.set_xlabel("Environment Steps (thousands)")
     ax1.set_ylabel("Cumulative OS CPU-Seconds (1t Job Object)")
     ax1.set_title("(A) Track 1 Silicon Crossover (5-seed Mean ± 1 SD)")
-    ax1.legend(loc="upper left", bbox_to_anchor=(0.01, 0.90), frameon=True, framealpha=0.95, edgecolor="#dddddd")
+    ax1.legend(loc="upper left", bbox_to_anchor=(0.01, 0.90), frameon=True, framealpha=0.96, edgecolor="#dddddd")
     ax1.grid(axis="y", color="#eeeeee", linewidth=0.7)
 
     # Panel B: Empirical Amdahl's Law Validation
@@ -441,7 +444,11 @@ def make_fig2(st: Dict) -> None:
     ax1.set_ylabel("Mean Episode Return (5-seed ± 1 SD)")
     ax1.set_title("(A) Track 2 Non-LQR Continual Adaptation")
     ax1.set_ylim(-60, 368)
-    ax1.legend(loc="lower left", ncol=2, frameon=True, framealpha=0.92, edgecolor="#dddddd", fontsize=7.5)
+    # Place 1-row legend cleanly BELOW x-axis so ZERO bars or error caps are occluded!
+    ax1.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.10), ncol=4,
+        frameon=True, framealpha=0.96, edgecolor="#dddddd", fontsize=7.5, columnspacing=1.0, handletextpad=0.45,
+    )
     ax1.grid(axis="y", color="#eeeeee", linewidth=0.7, zorder=0)
 
     # Panel B: Live Tier-2 OS Fault Containment Recovery Latency
@@ -459,16 +466,23 @@ def make_fig2(st: Dict) -> None:
     lbls = []
     for fc, lbl, col in fc_order:
         d = st["faults"]["by_class"][fc]
-        # Display Tier-1 zero-latency guard as 0.05 ms floor marker on linear axis (labeled 0.000 ms)
-        m_val = max(d["mean_ms"], 0.0)
+        # Give Tier-1 0.000 ms guard a crisp 0.7 ms visual marker tick (labeled 0.000 ms!)
+        m_val = d["mean_ms"] if d["max_ms"] > 0 else 0.75
         means_ms.append(m_val)
-        lo_err.append(m_val - d["min_ms"])
-        hi_err.append(d["max_ms"] - m_val)
+        lo_err.append(max(0.0, m_val - d["min_ms"]) if d["max_ms"] > 0 else 0.0)
+        hi_err.append(max(0.0, d["max_ms"] - m_val) if d["max_ms"] > 0 else 0.0)
         cols.append(col)
         lbls.append(lbl)
 
     ax2.barh(y, means_ms, height=0.56, color=cols, edgecolor="white", linewidth=0.6, zorder=3)
-    ax2.errorbar(means_ms, y, xerr=[lo_err, hi_err], fmt="none", ecolor="#222222", elinewidth=1.2, capsize=3.5, zorder=4)
+    for yi, (fc, _, _) in zip(y, fc_order):
+        d = st["faults"]["by_class"][fc]
+        if d["max_ms"] > 0:
+            ax2.errorbar(
+                d["mean_ms"], yi,
+                xerr=[[d["mean_ms"] - d["min_ms"]], [d["max_ms"] - d["mean_ms"]]],
+                fmt="none", ecolor="#222222", elinewidth=1.2, capsize=3.5, zorder=4,
+            )
     for yi, (fc, _, _) in zip(y, fc_order):
         d = st["faults"]["by_class"][fc]
         txt = f"{d['contained']}/{d['n']}  ({d['min_ms']:.2f}–{d['max_ms']:.2f} ms)" if d["max_ms"] > 0 else f"{d['contained']}/{d['n']}  (0.000 ms, in-VM)"
@@ -536,13 +550,29 @@ def make_fig3() -> None:
     ax.text(6.1, 5.42, "APTO-v6 Metabolic Compilation Lifecycle & OS-Isolated Execution Boundary",
             ha="center", va="center", fontsize=11.0, fontweight="bold", color=OI["black"])
 
-    # Dashed OS boundary around Sandbox + SHADOW_VERIFY + FULL_CRUISE
-    os_bnd = FancyBboxPatch(
-        (5.22, 2.22), 6.72, 2.34, boxstyle="round,pad=0.05,rounding_size=0.18",
+    # Dashed OS boundary enclosing ALL native Rust / Win32 Hard Boundary components
+    # (Tier-2 Sandbox, SHADOW_VERIFY, FULL_CRUISE, DynMonitor, and GermlineArchive)
+    os_bnd_poly = FancyBboxPatch(
+        (2.96, 0.08), 8.98, 4.46, boxstyle="round,pad=0.05,rounding_size=0.18",
         facecolor="#F4F8FB", edgecolor=OI["blue"], linewidth=1.4, linestyle="--", zorder=1,
     )
-    ax.add_patch(os_bnd)
-    ax.text(8.58, 4.41, "Immutable Native Rust / Win32 Hard Boundary (Zero Python in Steady State)",
+    # Mask top-left corner behind PTGE Compiler so ONLY Sandbox+Verify+Cruise+DynMonitor+Archive read as Hard Boundary
+    os_bnd_mask = FancyBboxPatch(
+        (2.60, 2.28), 2.52, 2.40, boxstyle="square,pad=0.0",
+        facecolor="white", edgecolor="none", zorder=1.2,
+    )
+    # Clean L-shaped dashed border polygon (exact visual clarity!)
+    from matplotlib.patches import Polygon
+    l_pts = [
+        (5.22, 4.54), (11.94, 4.54), (11.94, 0.08),
+        (2.96, 0.08), (2.96, 1.72), (5.22, 1.72),
+    ]
+    os_l = Polygon(
+        l_pts, closed=True, facecolor="#F4F8FB", edgecolor=OI["blue"],
+        linewidth=1.45, linestyle="--", joinstyle="round", zorder=1,
+    )
+    ax.add_patch(os_l)
+    ax.text(8.58, 4.40, "Immutable Native Rust / Win32 Hard Boundary (Zero Python in Steady State)",
             ha="center", va="top", fontsize=7.75, fontweight="bold", color=OI["blue"], zorder=2)
 
     # Row 1: Main lifecycle pipeline (generous height 1.66)
@@ -599,10 +629,11 @@ def make_fig3() -> None:
     arrow(5.75, 1.92, 5.75, 1.51, col=OI["vermilion"], ls="-")
     ax.text(7.10, 1.92, "every tick (obs, act, obs')", ha="center", va="center", fontsize=6.9,
             fontweight="bold", color=OI["vermilion"],
-            bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.95), zorder=5)
+            bbox=dict(boxstyle="round,pad=0.14", fc="#F4F8FB", ec="none", alpha=0.98), zorder=5)
 
-    # Save slot arrow from SHADOW_VERIFY straight down to GermlineArchive
-    arrow(8.70, 2.44, 8.70, 1.51, label="save slot", col=OI["green"], ls=":", lpos=(8.70, 2.02))
+    # Save slot arrow from SHADOW_VERIFY straight down to GermlineArchive with clean gap halo ONLY at y=1.92 crossing
+    ax.plot([8.70, 8.70], [1.82, 2.02], color="#F4F8FB", lw=5.5, zorder=4.2)
+    arrow(8.70, 2.44, 8.70, 1.51, label="save slot", col=OI["green"], ls=":", lpos=(8.70, 2.16))
 
     # DynMonitor -> GermlineArchive probe arrow
     arrow(6.47, 0.87, 7.40, 0.87, label="probe", col=OI["vermilion"], lpos=(6.93, 1.12))
