@@ -1,7 +1,8 @@
 # Metabolic Compilation: Distilling Plastic Neural Policies into Verified Native-VM Reflexes for Continual Control
 
 <p align="center">
-  <a href="paper1_draft.pdf"><img src="https://img.shields.io/badge/Paper-Preprint%20PDF%20(arXiv%20v1)-b31b1b?style=flat-square" alt="Paper PDF"></a>
+  <a href="https://doi.org/10.5281/zenodo.25596174"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25596174.svg" alt="DOI: 10.5281/zenodo.25596174"></a>
+  <a href="paper1_draft.pdf"><img src="https://img.shields.io/badge/Paper-Preprint%20PDF-b31b1b?style=flat-square" alt="Paper PDF"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-0072B2?style=flat-square" alt="Code License: MIT"></a>
   <a href="LICENSE-DATA"><img src="https://img.shields.io/badge/Paper%20%26%20Data-CC--BY--4.0-009E73?style=flat-square" alt="Data License: CC-BY-4.0"></a>
   <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20Python-D55E00?style=flat-square" alt="Rust + Python">
@@ -12,6 +13,7 @@
 
 <p align="center">
   <strong>M Hammad Masood</strong> · <a href="https://metareignity.com"><strong>Metareignity</strong></a> · December 2026<br>
+  <a href="https://doi.org/10.5281/zenodo.25596174">Zenodo DOI</a> ·
   <a href="paper1_draft.pdf">PDF Preprint</a> ·
   <a href="paper1_draft.md">Markdown Summary</a> ·
   <a href="paper1_draft.tex">LaTeX Source</a> ·
@@ -109,7 +111,7 @@ For Rust crate builds, all **`22/22`** tests, the standalone fault soak, and 5-s
 
 ```text
 apto-metabolic-compilation/
-├── paper1_draft.pdf                  # Compiled 13-page preprint PDF (0 overfull/undefined)
+├── paper1_draft.pdf                  # Compiled 12-page preprint PDF (0 overfull/undefined)
 ├── paper1_draft.tex                  # Complete LaTeX source (Appendices A, B, C)
 ├── paper1_draft.md                   # Readable Markdown summary
 ├── references.bib                    # Verified BibTeX bibliography (24 entries)
@@ -146,9 +148,11 @@ apto-metabolic-compilation/
 @misc{masood2026metabolic,
   author       = {Masood, M Hammad},
   title        = {Metabolic Compilation: Distilling Plastic Neural Policies into Verified Native-VM Reflexes for Continual Control},
+  publisher    = {Zenodo},
   organization = {Metareignity},
   year         = {2026},
-  howpublished = {\url{https://github.com/Metareignity/apto-metabolic-compilation}}
+  doi          = {10.5281/zenodo.25596174},
+  url          = {https://doi.org/10.5281/zenodo.25596174}
 }
 ```
 
