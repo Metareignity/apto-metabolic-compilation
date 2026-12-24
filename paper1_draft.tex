@@ -24,7 +24,7 @@
 
 \author{
   M Hammad Masood\\
-  \href{https://metareignity.com}{Metareignity}\thanks{Code, locked telemetry, and reproducible artifact scripts: \url{https://github.com/Metareignity/apto-metabolic-compilation}}
+  \href{https://metareignity.com}{Metareignity}\thanks{Code, benchmark data, and reproduction scripts: \url{https://github.com/Metareignity/apto-metabolic-compilation}}
 }
 
 \date{December 2026}
@@ -125,7 +125,7 @@ In a separate out-of-process harness, adversarial native test binaries execute i
 \label{sec:exp}
 
 \paragraph{Metering and statistics.}
-Runs execute sequentially on one Windows~11 laptop (AMD Ryzen~7~7730U, AC power, sleep inhibited), locked to a single OS thread across all libraries (Appendix~B). Out-of-band Win32 Job Object metering records total OS CPU-seconds; all 55 runs passed unthrottled with zero leaked child processes. Following~\cite{agarwal2021rliable,efron1993bootstrap}, Tables~\ref{tab:track1_ci} and~\ref{tab:track2_ci} report 10{,}000-resample paired bootstrap 95\% CIs, exact Student-$t$ 95\% CIs ($\mathrm{df}=4$), and exact two-sided paired sign-flip permutation $p$-values (minimum $p=0.0625$ at $N=5$).
+Runs execute sequentially on one Windows~11 laptop (AMD Ryzen~7~7730U, AC power, sleep inhibited), pinned to a single OS thread across all libraries (Appendix~B). Out-of-band Win32 Job Object metering records total OS CPU-seconds; all 55 runs passed unthrottled with zero leaked child processes. Following~\cite{agarwal2021rliable,efron1993bootstrap}, Tables~\ref{tab:track1_ci} and~\ref{tab:track2_ci} report 10{,}000-resample paired bootstrap 95\% CIs, exact Student-$t$ 95\% CIs ($\mathrm{df}=4$), and exact two-sided paired sign-flip permutation $p$-values (minimum $p=0.0625$ at $N=5$).
 
 \paragraph{Seeds.}
 \texttt{seed=0} served as the development seed during architecture iteration; \texttt{seeds 1--4} were held out as unseen evaluation seeds (all 55 individual rows appear in Appendix~C). On Track~1, unseen seeds averaged \emph{better} than the dev seed for APTO-v6; on Track~2, both APTO-v6 and PPO varied substantially across seeds.
@@ -134,7 +134,7 @@ Runs execute sequentially on one Windows~11 laptop (AMD Ryzen~7~7730U, AC power,
 Both environments scrub oracle info (\texttt{info == \{\}}) and run 100k steps across six hidden blocks: $A_1(20\mathrm{k})\to B(15\mathrm{k})\to C(15\mathrm{k})\to A_2(15\mathrm{k})\to B_2(15\mathrm{k})\to A_3(20\mathrm{k})$.
 \begin{itemize}
   \item \textbf{Track~1 (\texttt{InvertedPendulum-v5}, MuJoCo~\cite{todorov2012mujoco,towers2025gymnasium}):} 4-D balancing with polarity flips ($B,B_2$) and heavier gravity/weaker torque ($C$).
-  \item \textbf{Track~2 (\texttt{UnderactuatedPend-v6}):} Raw $[\theta,\dot\theta]$ swing-up with quadratic drag (full MDP and pre-run anti-rigging bounds in Appendix~B; no clipped-affine policy exceeds 42\% of mastered return). Note that 70\% of steps ($A_1,C,A_2,A_3$) share positive polarity while 30\% ($B,B_2$) invert polarity.
+  \item \textbf{Track~2 (\texttt{UnderactuatedPend-v6}):} Raw $[\theta,\dot\theta]$ swing-up with quadratic drag (full MDP and linearity bounds in Appendix~B; no clipped-affine policy exceeds 42\% of mastered return). Note that 70\% of steps ($A_1,C,A_2,A_3$) share positive polarity while 30\% ($B,B_2$) invert polarity.
 \end{itemize}
 
 \paragraph{Baselines.}
@@ -145,7 +145,7 @@ We compare APTO-v6 against: untouched SB3~\cite{raffin2021sb3} \textbf{PPO}~\cit
 
 \input{tables/paper1_tables.tex}
 
-\subsection{Silicon Floor Audit}
+\subsection{Cruising Cost Breakdown}
 Table~\ref{tab:silicon_faults} (top) measures Track~1 cruising overhead directly. Pure Rust-VM execution with per-tick drift monitoring completes 100k ticks in 0.125\,s (1.132\,$\mu$s/tick). Calling it from Python via \texttt{ctypes} takes 0.734\,s standalone (\textbf{87.7$\times$} below PPO's 64.359\,s algorithmic budget) and 3.688\,s with MuJoCo, leaving 0.469\,s marginal overhead (\textbf{137.2$\times$} below budget). Marginal cost is lower than standalone because subtracting \texttt{EnvFloor} removes the shared 100k-iteration Python loop harness.
 
 \subsection{Track~1: High-Cruise Control ($f_{\mathrm{adapt}}=13.3\%$)}
@@ -172,9 +172,9 @@ APTO-v6 crosses below PPO at 2k steps on every seed and below \texttt{NoCruise} 
   \label{fig:track2_faults}
 \end{figure*}
 
-Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2_faults}(A) evaluate the exact same frozen code on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected \texttt{compact\_tanh\_mlp} (84 ops). APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.
+Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2_faults}(A) evaluate the exact same codebase on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected \texttt{compact\_tanh\_mlp} (84 ops). APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.
 
-\textbf{Honest reward deficit.} On raw cumulative reward, APTO-v6 trails untouched PPO by \textbf{$-$16.2\%} (not statistically significant; Table~\ref{tab:track2_ci}). Two factors explain this: high cross-seed swing-up variance and the 70\%/30\% schedule asymmetry. On inverted blocks ($B,B_2$; 30\% of steps), PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return; on the four positive-polarity blocks (70\% of steps), non-resetting PPO retains a cumulative advantage.
+\textbf{Reward comparison.} On raw cumulative reward, APTO-v6 trails untouched PPO by \textbf{$-$16.2\%} (not statistically significant; Table~\ref{tab:track2_ci}). Two factors explain this: high cross-seed swing-up variance and the 70\%/30\% schedule asymmetry. On inverted blocks ($B,B_2$; 30\% of steps), PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return; on the four positive-polarity blocks (70\% of steps), non-resetting PPO retains a cumulative advantage.
 
 \subsection{Standalone Tier-2 Fault Containment}
 Figure~\ref{fig:track2_faults}(B) and Table~\ref{tab:silicon_faults} (bottom) confirm deterministic containment across 20 injected faults (five each of MMU access violations, infinite loops, 64\,MB commit-cap bombs, and non-finite VM inputs). All 20/20 were isolated cleanly within 52.54\,ms maximum recovery, with zero host crashes, zero leaked child processes, and $+536$\,KB maximum RSS growth.
@@ -194,18 +194,18 @@ Figure~\ref{fig:track2_faults}(B) and Table~\ref{tab:silicon_faults} (bottom) co
 Metabolic Compilation separates continual learning from routine control: heavy neural updates run only on novel shifts, while mastered policies execute as compact, verified Rust-VM reflexes watched by a decoupled native dynamics monitor that handles returning regimes without waking the learner. Two-track experiments validate three-mode Amdahl's Law cleanly---delivering large CPU and stability gains when regimes permit cruising, modest gains when learning dominates, and clear separation between framework and compilation speedups---while standalone testing demonstrates deterministic OS fault containment.
 
 \section{Reproducibility}
-All figures, tables, per-seed breakdowns, and statistics regenerate deterministically from five locked telemetry files via \texttt{scripts/make\_paper1\_artifacts.py}. Both Rust crates, the \textbf{22/22} test suite, and the fault soak are included in the public repository.
+All figures, tables, per-seed breakdowns, and statistics regenerate from the archived telemetry files via \texttt{scripts/make\_paper1\_artifacts.py}. Both Rust crates, the \textbf{22/22} test suite, and the fault soak are included in the public repository.
 
 \FloatBarrier
 \appendix
 \section{Complete Specifications \& Baseline Parity}
 \label{app:specs}
 
-Tables~\ref{tab:hparams} and~\ref{tab:parity} record all frozen constants extracted verbatim from \texttt{apto-stage6/python/} and \texttt{rust-ptge-vm/src/}.
+Tables~\ref{tab:hparams} and~\ref{tab:parity} list the constants used in \texttt{apto-stage6/python/} and \texttt{rust-ptge-vm/src/}.
 
 \begin{table*}[t]
 \centering
-\caption{Complete APTO-v6 engineering specification (frozen across all 55 benchmark runs; per-track bars explicitly noted).}
+\caption{APTO-v6 implementation parameters (shared across all 55 benchmark runs; per-track bars noted explicitly).}
 \label{tab:hparams}
 \setlength{\tabcolsep}{4.5pt}
 \resizebox{\textwidth}{!}{%
@@ -261,7 +261,7 @@ Agent (Track) & \texttt{n\_epochs} & \texttt{lr} & $\gamma$ / $\lambda_{\mathrm{
 \end{tabular}}
 \end{table*}
 
-\section{Metering, Anti-Rigging \& Track~2 MDP}
+\section{Metering, Bounds \& Track~2 MDP}
 \label{app:protocol}
 
 \begin{itemize}
@@ -279,7 +279,7 @@ Agent (Track) & \texttt{n\_epochs} & \texttt{lr} & $\gamma$ / $\lambda_{\mathrm{
 \section{Per-Seed Breakdown}
 \label{app:perseed}
 
-Tables~\ref{tab:perseed_t1} and~\ref{tab:perseed_t2} report all 55 individual locked benchmark runs.
+Tables~\ref{tab:perseed_t1} and~\ref{tab:perseed_t2} report all 55 individual benchmark runs.
 
 \input{tables/paper1_perseed_tables.tex}
 

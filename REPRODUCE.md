@@ -16,7 +16,7 @@ python -m venv .venv
 
 *(PyTorch CPU wheels are sufficient; zero GPU required.)*
 
-## 2. Build Both Native Rust Crates (Zero Warnings)
+## 2. Build Both Native Rust Crates
 
 ```powershell
 Push-Location apto-stage6\rust-ptge-vm
@@ -40,25 +40,25 @@ Expected: `5/5` tests pass in `rust-ptge-vm`, `1/1` test passes in `rust-fault-s
 
 Expected: `16/16` passed (**`22/22` total Rust + Python tests**).
 
-## 4. Regenerate Figures, Tables & Integrity Manifest from Locked Telemetry
+## 4. Regenerate Figures & Tables from Benchmark Logs
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\make_paper1_artifacts.py
 ```
 
-This script reads strictly read-only from `telemetry/`:
+Reads from `telemetry/`:
 - `stage6_0_audit.jsonl`
 - `stage6_2_fault_soak.jsonl`
 - `stage6_2_track2_bounds.json`
 - `stage6_3_track1_5seed.jsonl`
 - `stage6_3_track2_5seed.jsonl`
 
-Before emitting any figure or table, it asserts: `25/25` Track 1 rows, `30/30` Track 2 rows, all `TF >= 0.90`, all `ActivePIDs == 0`, `20/20` fault containment, `host_crashes == 0`, `max_host_rss_delta_kb < 1024`, and verbatim token consistency between computed metrics and `tables/paper1_tables.tex`.
+The script checks row counts (`25` Track 1, `30` Track 2), thread factors (`TF >= 0.90`), zero leftover processes, fault containment (`20/20`, `host_crashes == 0`, `max_host_rss_delta_kb < 1024`), and table-value consistency before writing `figures/` and `tables/`.
 
 ## 5. (Optional) Re-Run Raw Benchmarks from Scratch (AC Power Recommended)
 
 ```powershell
-# Track 2 pre-run anti-rigging bounds
+# Track 2 linearity and learnability bounds
 .\.venv\Scripts\python.exe apto-stage6\python\track2_bounds.py
 
 # Track 1 (25 runs, ~18 min unthrottled on AC power)
