@@ -11,6 +11,7 @@
 \usepackage{xcolor}
 \usepackage{placeins}
 \usepackage{tcolorbox}
+\usepackage{caption}
 
 \hypersetup{
   colorlinks=true,
@@ -33,9 +34,9 @@
 \maketitle
 
 \begin{abstract}
-Standard continual reinforcement learning (CRL) agents run full neural inference, Python orchestration, and gradient updates on every step even during long stationary periods---an overhead we call \emph{always-on neural rent}. We introduce \emph{Metabolic Compilation} in APTO-v6 (Autopoietic Phase-Transition Organism). Once an online learner stabilizes, APTO-v6 distills its deterministic policy into compact Rust virtual-machine (VM) bytecode ($\le$128 instructions), verifies it inline before deployment, archives it, and parks the learner. A lightweight native dynamics monitor stays active to detect physics shifts and hot-swap archived reflexes directly inside Rust without waking the learner.
+Standard continual reinforcement learning (CRL) agents run full neural inference, Python orchestration, and gradient updates on every step even during long stationary periods---an overhead we call \emph{always-on neural rent}. We introduce \emph{Metabolic Compilation} in APTO-v6 (Autopoietic Phase-Transition Organism). Once an online learner stabilizes, APTO-v6 distills its deterministic policy into compact, interpreted Rust virtual-machine (VM) bytecode ($\le$128 instructions), verifies it inline before deployment, archives it, and parks the learner. A lightweight native dynamics monitor stays active to detect physics shifts and hot-swap archived reflexes directly inside Rust without waking the learner.
 
-Under single-threaded Windows Job Object CPU metering across five seeds per benchmark: (1)~compiled Rust-VM cruising cuts compute 87.7$\times$ standalone (137.2$\times$ marginal) below PPO's learning budget; (2)~on MuJoCo inverted pendulum balancing ($f_{\mathrm{adapt}}=13.3\%$), APTO-v6 lowers OS CPU by 5.97$\times$ (2.35$\times$ from compilation alone) and falls by 22.37$\times$ versus untouched PPO; (3)~on an underactuated nonlinear pendulum ($f_{\mathrm{adapt}}=77.7\%$), APTO-v6 doubles linear control (2.0$\times$) and runs 4.03$\times$ faster than PPO while confirming Amdahl's Law---with a non-significant $-$16.2\% raw reward deficit versus PPO; and (4)~in a standalone out-of-process OS fault soak, 20/20 injected faults are contained with zero host crashes.
+Under single-threaded Windows Job Object CPU metering across five seeds per benchmark: (1)~compiled Rust-VM cruising cuts compute 87.7$\times$ standalone (137.2$\times$ marginal) below PPO's learning budget; (2)~on MuJoCo inverted pendulum balancing ($f_{\mathrm{adapt}}=13.3\%$), APTO-v6 lowers OS CPU by 5.97$\times$ (2.35$\times$ from compilation alone) and falls by 22.37$\times$ versus untouched PPO; and (3)~on an underactuated nonlinear pendulum ($f_{\mathrm{adapt}}=77.7\%$), APTO-v6 doubles the best linear controller's return (2.0$\times$) and runs 4.03$\times$ faster than PPO while confirming three-mode Amdahl's Law---with a non-significant $-$16.2\% raw reward deficit versus PPO.
 \end{abstract}
 
 \section{Introduction}
@@ -43,13 +44,11 @@ Under single-threaded Windows Job Object CPU metering across five seeds per benc
 
 Just-in-time (JIT) compilers interpret cold code and specialize hot loops into lightweight representations~\cite{aycock2003jit}. Continual reinforcement learning (CRL)~\cite{khetarpal2022towards,wolczyk2021continualworld} rarely makes this handoff. Even when environment dynamics stay steady for tens of thousands of steps, standard pipelines keep Python dispatch, neural networks, and gradient updates running on every tick. This \emph{always-on neural rent} wastes CPU and energy, invites weight drift and stability-gap regressions~\cite{dohare2024plasticity,delange2023stabilitygap,pusch2026stabilitygapcrl}, and adds control jitter.
 
-Offloading steady behavior to bounded Rust-VM bytecode raises two core systems problems:
+Offloading steady behavior to bounded Rust-VM bytecode raises two systems questions:
 \begin{enumerate}
-  \item \textbf{Shift detection while parked.} An always-on low-cost sensor must catch sudden physics shifts, avoid false-positive triggers during calm cruising, and recall prior reflexes when familiar regimes return.
-  \item \textbf{Fault containment.} Synthesized reflexes must be verified for parity and non-finite math before running live; native compiled binaries further require OS-level isolation against crashes, loops, and memory exhaustion.
+  \item \textbf{Shift detection while parked.} An always-on low-cost sensor must catch sudden physics shifts, avoid false triggers during calm cruising, and recall prior reflexes when familiar regimes return.
+  \item \textbf{Safe deployment.} Synthesized reflexes must pass numerical parity, clipping, non-finite arithmetic, and live closed-loop checks before replacing the learner.
 \end{enumerate}
-
-Throughout, we separate two tiers: Tracks~1--2 run \emph{interpreted Rust-VM bytecode} in-process via \texttt{ctypes} with inline Tier-1 verification, while our standalone fault soak runs \emph{out-of-process native test binaries} inside Win32 Job Objects (Tier-2 OS containment).
 
 \paragraph{Three-mode Amdahl's Law.}
 Let $f_{\mathrm{adapt}} + f_{\mathrm{shadow}} + f_{\mathrm{cruise}} = 1$ be the fractions of steps spent adapting, running live shadow trials, and cruising on bytecode. By Amdahl's Law~\cite{amdahl1967validity},
@@ -60,14 +59,13 @@ Let $f_{\mathrm{adapt}} + f_{\mathrm{shadow}} + f_{\mathrm{cruise}} = 1$ be the 
 \end{split}
   \label{eq:amdahl}
 \end{equation}
-Because both \emph{Shadow} and \emph{Cruise} run at reflex cost, the theoretical compute ceiling is $1/f_{\mathrm{adapt}}$---high when regimes stay steady (Track~1), modest when learning dominates (Track~2). We test both extremes.
+Because both \emph{Shadow} and \emph{Cruise} run at reflex cost, the theoretical compute ceiling is $1/f_{\mathrm{adapt}}$---high when regimes stay steady (Track~1), modest when learning dominates (Track~2). We evaluate both extremes.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-  \item \textbf{APTO-v6:} A closed-loop system that learns online, distills policies into bounded Rust-VM bytecode, verifies them inline and live, parks the learner, and swaps returning skills inside Rust.
+  \item \textbf{APTO-v6:} A closed-loop system that learns online, distills policies into bounded Rust-VM bytecode, verifies them inline and live, parks the learner, and hot-swaps returning skills inside Rust.
   \item \textbf{Confound-aware evaluation:} Single-threaded OS CPU metering that separates framework speed (PyTorch vs.\ NumPy) from compilation speed, tested against a strong \texttt{PPO-Archive} baseline.
-  \item \textbf{Two-track Amdahl check:} High-cruise MuJoCo balancing ($f_{\mathrm{adapt}}=13.3\%$) and low-cruise nonlinear swing-up ($f_{\mathrm{adapt}}=77.7\%$) matching Eq.~\eqref{eq:amdahl}.
-  \item \textbf{OS fault containment:} A standalone 100k-tick soak containing 20/20 real memory, loop, RAM, and non-finite faults with zero host crashes or leaked processes.
+  \item \textbf{Two-track Amdahl validation:} High-cruise MuJoCo balancing ($f_{\mathrm{adapt}}=13.3\%$) and low-cruise nonlinear swing-up ($f_{\mathrm{adapt}}=77.7\%$) matching Eq.~\eqref{eq:amdahl}.
 \end{enumerate}
 
 \section{Related Work}
@@ -76,50 +74,47 @@ Because both \emph{Shadow} and \emph{Cruise} run at reflex cost, the theoretical
 \paragraph{Continual RL and policy archives.}
 Deep networks lose plasticity across shifting tasks~\cite{dohare2024plasticity,lyle2023plasticity}, degrade when warm-started~\cite{ash2020warmstart}, and dip at task boundaries~\cite{delange2023stabilitygap,pusch2026stabilitygapcrl}. Recent remedies reduce gradient churn~\cite{tang2025cchain} or store multiple task-specific models~\cite{lillo2026telapa}. We extend the archive idea---and compare against \texttt{PPO-Archive} with shrink-and-perturb resets~\cite{ash2020warmstart}---by compiling archived policies to Rust-VM bytecode so the heavy learner can turn off.
 
-\paragraph{Distillation and programmatic RL.}
+\paragraph{Distillation and programmatic extraction.}
 Policy distillation~\cite{rusu2016policydistillation} shrinks networks inside the same deep-learning runtime. VIPER~\cite{bastani2018viper}, PIRL~\cite{verma2018pirl}, and SINDy~\cite{brunton2016sindy} extract trees, programs, or equations offline. APTO-v6 brings extraction online inside a continual loop, racing four bounded bytecode families and caching verified winners for reuse.
 
-\paragraph{Changepoint detection.}
+\paragraph{Online changepoint detection.}
 Model-based methods like MOLe~\cite{nagabandi2019mole} keep neural dynamics mixtures updated via expectation-maximization to detect shifts and recall contexts. APTO-v6 decouples shift detection from the control policy using a tiny, always-on Rust dynamics predictor with trimmed-mean probing, preventing policy noise from causing false resets while keeping monitoring cheap during cruising.
 
-\paragraph{Verification and sandboxing.}
-The Simplex Architecture~\cite{sha2001simplex} guards an agile controller with a verified fallback, and WebAssembly~\cite{haas2017wasm} showed fast execution inside bounded bytecode VMs. APTO-v6 combines inline VM checks (Tier-1) with OS-enforced Job Object and read-only shared memory isolation (Tier-2, mirroring Linux \texttt{cgroups v2}, \texttt{mprotect(PROT\_READ)}, and \texttt{seccomp-bpf}).
+\paragraph{Runtime verification and bounded VMs.}
+The Simplex Architecture~\cite{sha2001simplex} guards an agile controller with a verified fallback, and WebAssembly~\cite{haas2017wasm} showed fast, memory-safe execution inside bounded bytecode VMs. APTO-v6 applies this pattern to continual control by running distilled reflexes inside an instruction-bounded, non-finite-guarded Rust VM verified live before parking the learner.
 
 \section{System Architecture: APTO-v6}
 \label{sec:arch}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.98\textwidth]{figures/fig1_architecture_lifecycle.pdf}
-  \caption{\textbf{APTO-v6 separates Python learning from Rust-VM execution and standalone OS fault isolation.} After passing inline Tier-1 checks and a live shadow trial, routine ticks stay inside the dashed Native Rust Reflex \& Monitor Boundary (zero learner wakeups; Gymnasium and \texttt{ctypes} dispatch remain in Python). Tier-2 Win32 OS containment (bottom-left) is validated separately on out-of-process native binaries.}
+  \includegraphics[width=0.96\textwidth]{figures/fig1_architecture_lifecycle.pdf}
+  \caption{\textbf{APTO-v6 separates Python learning from Rust-VM execution.} After passing inline verification and a live shadow trial, routine ticks stay inside the dashed Native Rust Reflex \& Monitor Boundary (zero learner wakeups; Gymnasium and \texttt{ctypes} dispatch remain in Python).}
   \label{fig:arch}
 \end{figure*}
 
 \begin{tcolorbox}[colback=blue!3!white,colframe=blue!45!black,boxrule=0.7pt,arc=2mm,left=6pt,right=6pt,top=5pt,bottom=5pt,title=\textbf{\small Execution Trace: One Track~1 Seed (\texttt{InvertedPendulum-v5})}]
 \small
 \textbf{Steps 0--4k (\emph{Adapt}):} Pure-NumPy PPO learns balancing in $A_1$.\\
-\textbf{Step 4k (\emph{Compile $\to$ Verify $\to$ Shadow Trial}):} PTGE distills the deterministic policy into a 75-op Rust-VM reflex, fuzz-tests it inline, verifies 500 live zero-fall steps, saves Slot~0, and parks the learner.\\
+\textbf{Step 4k (\emph{Compile $\to$ Verify $\to$ Shadow Trial}):} PTGE distills the deterministic policy into a 75-op Rust-VM reflex, checks parity and edge inputs inline, verifies 500 live zero-fall steps, saves Slot~0, and parks the learner.\\
 \textbf{Steps 4.5k--20k (\emph{Full Cruise}):} Only bytecode and the drift monitor run; the learner uses zero FLOPs.\\
 \textbf{Step 20k (hidden flip $A_1\to B$):} The monitor catches the shift, wakes the learner for novel regime $B$, compiles Slot~1, and cruises again.\\
-\textbf{Steps 50k--80k (recurring regimes):} Returning regimes hot-swap their saved reflex inside Rust with zero learner wakeups.
+\textbf{Returning regimes:} Saved regimes hot-swap inside Rust with zero learner wakeups.
 \end{tcolorbox}
 
-Figure~\ref{fig:arch} summarizes the pipeline; exact thresholds, opcodes, and hyperparameters live in Appendix~A (Tables~\ref{tab:hparams}--\ref{tab:parity}).
+Figure~\ref{fig:arch} summarizes the lifecycle; exact thresholds, opcodes, and hyperparameters appear in Appendix~A (Tables~\ref{tab:hparams}--\ref{tab:parity}).
 
 \subsection{Adapt: Clean Distillation Targets}
-During \emph{Adapt}, a lightweight pure-NumPy PPO teacher learns each novel regime online. Avoiding PyTorch or JAX overhead enables a fair same-learner baseline without compilation (\texttt{APTO-v6-NoCruise}). Once mastered (or at a late plateau), APTO-v6 queries the teacher's noise-free mean action $\mu(s)$ on up to 2{,}000 diverse winning and recovery states so exploration noise never blurs distillation.
+During \emph{Adapt}, a lightweight pure-NumPy PPO teacher learns each novel regime online. Once mastered (or at a late plateau), APTO-v6 queries the teacher's noise-free mean action $\mu(s)$ on up to 2{,}000 diverse winning and recovery states so exploration noise never blurs distillation.
 
 \subsection{Compile: Four Bounded Bytecode Families}
-Because linear gains fail on underactuated nonlinear plants while full networks exceed small VM budgets, the Phase-Transition Grounding Engine (PTGE) races four acyclic Rust-VM families ($\le$128 instructions, 32 registers, 32 constants) on an 80/20 held-out split: (1)~sparse \textbf{linear} sums, (2)~sparse \textbf{nonlinear algebraic} terms (STLSQ with $\sin,\cos,x|x|,\mathrm{ReLU}$, and cross terms), (3)~a single branchless \textbf{\texttt{IF\_GT}} split, and (4)~a \textbf{compact $\tanh$ MLP} sized to fit the constant budget with normalization folded into weights. It selects the smallest candidate near the best held-out error.
+Because linear gains fail on underactuated nonlinear plants while full networks exceed small VM budgets, the Phase-Transition Grounding Engine (PTGE) races four acyclic Rust-VM families ($\le$128 instructions, 32 registers, 32 constants) on an 80/20 held-out split: (1)~sparse \textbf{linear} sums, (2)~sparse \textbf{nonlinear algebraic} terms, (3)~a single branchless \textbf{conditional split}, and (4)~a \textbf{compact $\tanh$ MLP} sized to fit the constant budget with normalization folded into weights. It selects the smallest candidate near the best held-out error.
 
-\subsection{Tier-1 Checks, Shadow Trial, and Watchdog}
-Low offline error does not guarantee closed-loop stability. Each candidate first passes \emph{Tier-1 In-VM Verify} on a disposable Rust-VM handle: Python-vs.-Rust parity, extreme finite inputs, clipping, and safe \texttt{NaN}/\texttt{Inf} trapping. Passing reflexes then run a live noise-free \emph{Shadow Trial}; promotion requires matching teacher reward rate, staying within the fall cap, and triggering zero VM faults. During \emph{Full Cruise}, a rolling \emph{Watchdog} checks performance against the active slot's own saved baseline and waits briefly for the drift monitor to resolve any genuine physics shift before demoting or blacklisting a degraded slot.
+\subsection{In-VM Verification, Shadow Trial, and Watchdog}
+Low offline error does not guarantee closed-loop stability. Each candidate first passes \emph{In-VM Verify} on a disposable Rust-VM handle: Python-vs.-Rust parity, extreme finite inputs, output clipping, and safe \texttt{NaN}/\texttt{Inf} trapping. Passing reflexes then run a live noise-free \emph{Shadow Trial}; promotion requires matching teacher reward rate, staying within the fall cap, and triggering zero VM faults. During \emph{Full Cruise}, a rolling \emph{Watchdog} monitors performance against the active slot's saved baseline and pauses briefly for the drift monitor to resolve any genuine physics shift before demoting or blacklisting a degraded slot.
 
-\subsection{Decoupled Drift Monitor and Archive}
-While the learner sleeps, a tiny always-on Rust dynamics predictor (32-unit MLP updated via online SGD) monitors every transition independently of the policy. Four simple safeguards prevent false triggers during calm cruising and block bad recalls: a decaying peak-variance floor, top-$k$ coordinate scoring with jump skipping, post-reset baseline initialization, and a 16-step trimmed-mean probe that recalls an archived slot in \texttt{GermlineArchive(8)} only if it beats both the current monitor \emph{and} a zero-change persistence baseline ($\hat{s}_{t+1}=s_t$). Valid recalls hot-swap monitor weights and bytecode inside Rust with zero learner wakeups.
-
-\subsection{Tier-2 OS Fault Sandbox}
-In a separate out-of-process harness, adversarial native test binaries execute inside Win32 Job Objects with a 64\,MB commit cap, 50\,ms watchdog timer, suppressed crash dialogs, automatic child cleanup on exit, and read-only shared memory shielding host state.
+\subsection{Decoupled Drift Monitor and 8-Slot Archive}
+While the learner sleeps, a tiny always-on Rust dynamics predictor (32-unit MLP updated via online SGD) monitors every transition independently of the policy. Four safeguards prevent false triggers during calm cruising and block mismatched recalls: a decaying peak-variance floor, top-$k$ coordinate scoring with jump skipping, post-reset baseline initialization, and a 16-step trimmed-mean probe that recalls a slot from the 8-slot skill archive (\texttt{GermlineArchive(8)}) only if it beats both the current monitor \emph{and} a zero-change persistence baseline ($\hat{s}_{t+1}=s_t$). Valid recalls hot-swap monitor weights and bytecode inside Rust with zero learner wakeups.
 
 \section{Experimental Setup}
 \label{sec:exp}
@@ -138,7 +133,7 @@ Both environments scrub oracle info (\texttt{info == \{\}}) and run 100k steps a
 \end{itemize}
 
 \paragraph{Baselines.}
-We compare APTO-v6 against: untouched SB3~\cite{raffin2021sb3} \textbf{PPO}~\cite{schulman2017ppo}; \textbf{\texttt{PPO-Archive}} (SB3 PPO + drift monitor, 8-slot archive, and shrink-and-perturb resets~\cite{ash2020warmstart}); \textbf{\texttt{APTO-v6-NoArchive}} (no saving); \textbf{\texttt{APTO-v6-NoCruise}} (same NumPy teacher, no compilation); and on Track~2, \textbf{\texttt{Linear-LQR-Best}}. Table~\ref{tab:parity} (Appendix~A) lists exact learner hyperparameters, including two parity details: Track~1 runs 10 teacher epochs vs.\ 6 for SB3 PPO (explaining the higher \texttt{NoCruise} FLOPs), and Track~2 runs 10 epochs for both while the inherited FLOPs tracker logged default 6 epochs for SB3 baselines (true SB3 Track~2 FLOPs $\approx$544k/step).
+We compare APTO-v6 against: untouched SB3~\cite{raffin2021sb3} \textbf{PPO}~\cite{schulman2017ppo}; \textbf{\texttt{PPO-Archive}} (SB3 PPO + drift monitor, 8-slot archive, and shrink-and-perturb resets~\cite{ash2020warmstart}); \textbf{\texttt{APTO-v6-NoArchive}} (no saving); \textbf{\texttt{APTO-v6-NoCruise}} (same NumPy teacher, no compilation); and on Track~2, the best clipped-affine controller (\textbf{\texttt{Linear-LQR-Best}}). Table~\ref{tab:parity} (Appendix~A) lists exact learner hyperparameters and epoch parity notes.
 
 \section{Results}
 \label{sec:results}
@@ -146,12 +141,12 @@ We compare APTO-v6 against: untouched SB3~\cite{raffin2021sb3} \textbf{PPO}~\cit
 \input{tables/paper1_tables.tex}
 
 \subsection{Cruising Cost Breakdown}
-Table~\ref{tab:silicon_faults} (top) measures Track~1 cruising overhead directly. Pure Rust-VM execution with per-tick drift monitoring completes 100k ticks in 0.125\,s (1.132\,$\mu$s/tick). Calling it from Python via \texttt{ctypes} takes 0.734\,s standalone (\textbf{87.7$\times$} below PPO's 64.359\,s algorithmic budget) and 3.688\,s with MuJoCo, leaving 0.469\,s marginal overhead (\textbf{137.2$\times$} below budget). Marginal cost is lower than standalone because subtracting \texttt{EnvFloor} removes the shared 100k-iteration Python loop harness.
+Table~\ref{tab:silicon_faults} measures Track~1 cruising overhead directly. Pure Rust-VM execution with per-tick drift monitoring completes 100k ticks in 0.125\,s (1.132\,$\mu$s/tick). Calling it from Python via \texttt{ctypes} takes 0.734\,s standalone (\textbf{87.7$\times$} below PPO's 64.359\,s algorithmic budget) and 3.688\,s with MuJoCo, leaving 0.469\,s marginal overhead (\textbf{137.2$\times$} below budget). Marginal cost is lower than standalone because subtracting \texttt{EnvFloor} removes the shared 100k-iteration Python loop harness.
 
 \subsection{Track~1: High-Cruise Control ($f_{\mathrm{adapt}}=13.3\%$)}
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.88\textwidth]{figures/fig1_metabolic_crossover.pdf}
+  \includegraphics[width=0.90\textwidth]{figures/fig1_metabolic_crossover.pdf}
   \caption{\textbf{Compiled reflexes lower cumulative CPU time and follow three-mode Amdahl's Law across both tracks.} (A)~Track~1 cumulative OS CPU time (5-seed mean $\pm$ 1\,SD; dashed verticals mark hidden flips). (B)~Same-teacher speedup versus $f_{\mathrm{cruise}} + f_{\mathrm{shadow}}$. Exact ceiling $1/f_{\mathrm{adapt}}$ (7.52$\times$ Track~1, 1.29$\times$ Track~2) bounds both FLOPs and OS CPU speedups natively from Eq.~\eqref{eq:amdahl}.}
   \label{fig:crossover}
 \end{figure*}
@@ -160,48 +155,46 @@ Tables~\ref{tab:track1}--\ref{tab:track1_ci} and Figures~\ref{fig:crossover}--\r
 \begin{itemize}
   \item \textbf{Framework vs.\ compilation:} Compared to untouched SB3 PPO, pure-NumPy \texttt{NoCruise} accounts for a \textbf{2.54$\times$} framework gap; compilation adds a further \textbf{2.35$\times$} total CPU speedup (2.81$\times$ env-subtracted; 6.75$\times$ FLOPs), yielding \textbf{5.97$\times$} less CPU and \textbf{22.37$\times$} fewer falls overall.
   \item \textbf{Beyond archiving alone:} APTO-v6 runs \textbf{7.38$\times$} faster with \textbf{6.89$\times$} fewer falls than \texttt{PPO-Archive}. Against \texttt{NoArchive}, zero-wake recalls (2.4/2.4 mean, zero Watchdog demotions) cut falls by 2.12$\times$ and CPU by 1.30$\times$.
-  \item \textbf{Why FLOPs outpace CPU:} Pure \emph{Cruise} bins use 222$\times$ fewer FLOPs and 6.74$\times$ less env-subtracted CPU than pure \emph{Adapt} bins. The gap from 6.75$\times$ FLOPs to 2.81$\times$ total env-subtracted CPU stems from one-time compile transitions ($\approx$0.98\,s residual) and Python agent-wrapper bookkeeping during cruising ($\approx$4.32\,s/100k).
+  \item \textbf{Why FLOPs outpace CPU:} Pure \emph{Cruise} bins use 222$\times$ fewer FLOPs and 6.74$\times$ less env-subtracted CPU than pure \emph{Adapt} bins. The gap from 6.75$\times$ FLOPs to 2.81$\times$ total env-subtracted CPU reflects one-time compile transitions ($\approx$0.98\,s residual) and Python wrapper bookkeeping during cruising ($\approx$4.32\,s/100k).
 \end{itemize}
-APTO-v6 crosses below PPO at 2k steps on every seed and below \texttt{NoCruise} at 10k steps mean. All 13/13 promoted reflexes selected \texttt{compact\_tanh\_mlp} (75 ops).
+APTO-v6 crosses below PPO at 2k steps on every seed and below \texttt{NoCruise} at 10k steps mean. All 13/13 promoted reflexes selected the compact 75-op $\tanh$ network.
 
-\subsection{Track~2: Low-Cruise Nonlinear Control ($f_{\mathrm{adapt}}=77.7\%$)}
-\begin{figure*}[!t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.84\textwidth]{figures/fig2_nonlqr_and_faults.pdf}
-  \caption{\textbf{APTO-v6 handles polarity-inverted nonlinear swing-up and contains 20/20 standalone OS/VM faults.} (A)~Track~2 mean episode return per regime (5-seed mean $\pm$ 1\,SD); shaded bands mark inverted blocks ($B,B_2$) where PPO collapses. (B)~Recovery latency for 20 injected faults in the standalone out-of-process soak (zero host crashes, $+536$\,KB max RSS growth, zero leaked processes).}
-  \label{fig:track2_faults}
-\end{figure*}
-
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=0.86\textwidth]{figures/fig4_timeline_and_breakdown.pdf}
-  \caption{\textbf{Track~1 spends 85.4\% of steps in reflex cruising, and total speedups cleanly split into framework versus compilation gains.} (A)~Mean fraction of steps per 2k-step bin in \emph{Full Cruise}, \emph{Shadow Verify}, and \emph{Adapt} across five seeds; diamond markers indicate total zero-wake archive recalls (ZWR) triggered at each bin. (B)~OS CPU-seconds comparing untouched SB3 PPO, same-teacher \texttt{NoCruise}, and \texttt{APTO-v6} on both tracks, separating PyTorch-vs.-NumPy framework overhead from compilation speedup.}
+  \includegraphics[width=0.90\textwidth]{figures/fig4_timeline_and_breakdown.pdf}
+  \caption{\textbf{Track~1 spends 85.4\% of steps in reflex cruising, and total speedups cleanly split into framework versus compilation gains.} (A)~Mean fraction of steps per 2k-step bin in \emph{Full Cruise}, \emph{Shadow Verify}, and \emph{Adapt} across five seeds; diamond markers indicate total zero-wake archive recalls (ZWR) at each bin. (B)~OS CPU-seconds separating PyTorch-vs.-NumPy framework overhead from compilation speedup on both tracks.}
   \label{fig:timeline_breakdown}
 \end{figure*}
 
-Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2_faults}(A) evaluate the exact same codebase on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected \texttt{compact\_tanh\_mlp} (84 ops). APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.
+\subsection{Track~2: Low-Cruise Nonlinear Control ($f_{\mathrm{adapt}}=77.7\%$)}
+
+Tables~\ref{tab:track2}--\ref{tab:track2_ci} and Figure~\ref{fig:track2} evaluate the exact same codebase on the nonlinear swing-up task. All 15/15 promoted reflexes automatically selected the 84-op compact $\tanh$ network. APTO-v6 doubles \texttt{Linear-LQR-Best} (2.0$\times$), matches \texttt{PPO-Archive}, and runs \textbf{4.03$\times$} faster than SB3 PPO---of which \textbf{3.77$\times$} is framework overhead and \textbf{1.07$\times$} is same-learner compilation (non-significant, $p_{\mathrm{perm}}=0.4375$), matching Eq.~\eqref{eq:amdahl} when $f_{\mathrm{adapt}}=77.7\%$.
 
 \textbf{Reward comparison.} On raw cumulative reward, APTO-v6 trails untouched PPO by \textbf{$-$16.2\%} (not statistically significant; Table~\ref{tab:track2_ci}). Two factors explain this: high cross-seed swing-up variance and the 70\%/30\% schedule asymmetry. On inverted blocks ($B,B_2$; 30\% of steps), PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return; on the four positive-polarity blocks (70\% of steps), non-resetting PPO retains a cumulative advantage.
-
-\subsection{Standalone Tier-2 Fault Containment}
-Figure~\ref{fig:track2_faults}(B) and Table~\ref{tab:silicon_faults} (bottom) confirm deterministic containment across 20 injected faults (five each of MMU access violations, infinite loops, 64\,MB commit-cap bombs, and non-finite VM inputs). All 20/20 were isolated cleanly within 52.54\,ms maximum recovery, with zero host crashes, zero leaked child processes, and $+536$\,KB maximum RSS growth.
 
 \section{Limitations and Future Work}
 \label{sec:limits}
 \begin{enumerate}
   \item \textbf{Missing inference-only freeze control.} Adding a \emph{NoBackprop-NoCompile} baseline would separate savings from halting gradient updates versus compiling to Rust-VM bytecode.
-  \item \textbf{Out-of-process IPC cost.} Tier-2 OS isolation was benchmarked standalone rather than inline inside Tracks~1--2; inline IPC latency remains to be measured.
-  \item \textbf{No threshold sensitivity sweep.} Fixed \texttt{DynMonitor} thresholds generalized across both tracks without tuning, but a sweep over noise and shift magnitudes is left for future work.
-  \item \textbf{Scale and statistical power.} Evaluations use $N=5$ seeds and single-actuator tasks ($\mathrm{act\_dim}=1$, $\le$128 ops); multi-joint robotics will require vectorized VM opcodes and larger constant banks.
-  \item \textbf{Hardware scope.} Runs used one CPU thread for clean metering; GPU perception workloads will need asynchronous device buffers and NVML/RAPL power telemetry.
+  \item \textbf{Future native-code backends.} Tracks~1--2 run interpreted bytecode in-process via \texttt{ctypes}. For future native-code backends, Appendix~D documents a standalone out-of-process Win32 Job Object containment prototype (20/20 injected faults isolated, zero host crashes); inline IPC latency remains to be measured.
+  \item \textbf{No threshold sensitivity sweep.} Fixed drift-monitor thresholds generalized across both tracks without tuning, but a sweep over noise and shift magnitudes is left for future work.
+  \item \textbf{Scale and hardware scope.} Evaluations use $N=5$ seeds, single-actuator tasks ($\mathrm{act\_dim}=1$, $\le$128 ops), and one CPU thread; multi-joint robotics and GPU perception require vectorized VM opcodes, asynchronous buffers, and hardware power telemetry.
 \end{enumerate}
 
 \section{Conclusion}
 \label{sec:conclusion}
-Metabolic Compilation separates continual learning from routine control: heavy neural updates run only on novel shifts, while mastered policies execute as compact, verified Rust-VM reflexes watched by a decoupled native dynamics monitor that handles returning regimes without waking the learner. Two-track experiments validate three-mode Amdahl's Law cleanly---delivering large CPU and stability gains when regimes permit cruising, modest gains when learning dominates, and clear separation between framework and compilation speedups---while standalone testing demonstrates deterministic OS fault containment.
+Metabolic Compilation separates continual learning from routine control: heavy neural updates run only on novel shifts, while mastered policies execute as compact, verified Rust-VM reflexes watched by a decoupled native dynamics monitor that handles returning regimes without waking the learner. Two-track experiments confirm three-mode Amdahl's Law---delivering large CPU and stability gains when regimes permit cruising and modest gains when learning dominates---providing a clean foundation for more energy-frugal continual autonomy.
 
 \section{Reproducibility}
-All figures, tables, per-seed breakdowns, and statistics regenerate from the archived telemetry files via \texttt{scripts/make\_paper1\_artifacts.py}. Both Rust crates, the \textbf{22/22} test suite, and the fault soak are included in the public repository.
+All figures, tables, per-seed breakdowns, and statistics regenerate from the archived telemetry files via \texttt{scripts/make\_paper1\_artifacts.py}. Both Rust crates and the \textbf{22/22} test suite are included in the public repository.
+
+\vspace{8pt}
+\noindent\begin{minipage}{\columnwidth}
+  \centering
+  \includegraphics[width=0.98\columnwidth]{figures/fig2_track2_returns.pdf}
+  \captionof{figure}{\textbf{Track~2 mean episode return per regime (5-seed mean $\pm$ 1\,SD).} Shaded bands mark polarity-inverted blocks ($B,B_2$), where untouched PPO collapses while APTO-v6 retains 3.91$\times$ and 2.79$\times$ higher return.}
+  \label{fig:track2}
+\end{minipage}
 
 \FloatBarrier
 \appendix
@@ -240,16 +233,13 @@ Watchdog trigger & Rolling win (500 T1 / 600 T2): $\mathrm{rps}<0.65\cdot\mathrm
 Effective std & $\sigma_{\mathrm{eff},j} = \max\!\left(\sqrt{\max(\sigma_{\mathrm{obs},j}^2,\,0.25\,\sigma_{\mathrm{peak},j}^2)},\,10^{-2}\right)$ (slow peak-variance decay $0.99999$) \\
 Top-$k$ / Jump skip & $k = \max(1,\min(d-1,\lceil 0.35d\rceil))$; skip $|\Delta s_j| > 3.5\,\sigma_{\mathrm{eff},j}$; \texttt{INIT=0.16} $\to$ \texttt{BASE\_FLOOR=0.05}, confirm $\ge 2.3$ \\
 14/16 recall gate & \texttt{cur\_lin} $\ge 0.12$, \texttt{best} $<0.55\cdot\mathrm{cur}$, \texttt{best} $<0.35$, persistence skill \texttt{best} $<0.55\cdot\mathrm{zero\_lin}$ \\
-\midrule
-\textbf{Win32 OS Sandbox} & Standalone out-of-process: \texttt{JOB\_OBJECT\_LIMIT\_KILL\_ON\_JOB\_CLOSE}, 64\,MB commit cap, 50\,ms watchdog, \texttt{PAGE\_READONLY} SHM \\
-Fault exit codes & AV \texttt{0xC0000005}, loop \texttt{0xDEADC0DE}, RAM \texttt{0xC0000017}, in-VM \texttt{NaN}/\texttt{Inf} \texttt{0x00000002}; \texttt{WerFault.exe} suppressed \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
 \begin{table*}[t]
 \centering
-\caption{Hyperparameter parity across \texttt{PPOAdaptTeacher}, SB3 \texttt{PPO}, and \texttt{PPO-Archive} (all $[64,64]$ $\tanh$ actor/critic, \texttt{n\_steps=256}, \texttt{batch\_size=64}).}
+\caption{Hyperparameter parity across \texttt{PPOAdaptTeacher}, SB3 \texttt{PPO}, and \texttt{PPO-Archive} (all $[64,64]$ $\tanh$ actor/critic, \texttt{n\_steps=256}, \texttt{batch\_size=64}). Note: Track~2's inherited FLOPs tracker logged default \texttt{n\_epochs=6} for SB3 baselines ($\approx$326k vs.\ true 10-epoch $\approx$544k/step).}
 \label{tab:parity}
 \setlength{\tabcolsep}{4.5pt}
 \resizebox{\textwidth}{!}{%
@@ -279,7 +269,7 @@ Agent (Track) & \texttt{n\_epochs} & \texttt{lr} & $\gamma$ / $\lambda_{\mathrm{
   \[
     \ddot{\theta} = 10g\sin\theta + 4.1\,\mathrm{act\_scale}\cdot u - c_d\dot{\theta}|\dot{\theta}| - 0.12\dot{\theta},
   \]
-  integrated via semi-implicit Euler with 2 substeps of $h=0.025$ per env step ($dt=0.05$), $\dot{\theta}\in[-8.0, 8.0]$, $\theta$ wrapped to $[-\pi,\pi)$, action clipped to $u\in[-2.0, 2.0]$, episode horizon 200 steps, initial state $\theta_0 = s\cdot\mathcal{U}(2.2, 3.14)$ ($s\in\{-1,+1\}$ w.p.\ 0.5), $\dot{\theta}_0\sim\mathcal{U}(-0.6, 0.6)$, and dense reward $r_t = 0.5(1+\cos\theta) + \exp(-3\theta^2) - 0.02\min(\dot{\theta}^2, 9.0) - 0.005u^2$. Regimes $(g, \mathrm{act\_scale}, c_d)$: $A:(1.00, +1.00, 0.15)$, $B:(1.00, -1.00, 0.15)$, $C:(1.08, +0.85, 0.18)$. Pre-run bounds: zero-action 0.43, best clipped-affine 114.14 ($w=[-7.6749,-1.3939], b=0.0049$), SB3 PPO 15k: $A_1=273.73, B=294.18, C=132.35$ ($\mathrm{raw\_r}=0.417$, $\mathrm{norm\_r}=0.416$).
+  integrated via semi-implicit Euler with 2 substeps of $h=0.025$ per env step ($dt=0.05$), $\dot{\theta}\in[-8.0, 8.0]$, $\theta$ wrapped to $[-\pi,\pi)$, action clipped to $u\in[-2.0, 2.0]$, episode horizon 200 steps, initial state $\theta_0 = s\cdot\mathcal{U}(2.2, 3.14)$ ($s\in\{-1,+1\}$ w.p.\ 0.5), $\dot{\theta}_0\sim\mathcal{U}(-0.6, 0.6)$, and dense reward $r_t = 0.5(1+\cos\theta) + \exp(-3\theta^2) - 0.02\min(\dot{\theta}^2, 9.0) - 0.005u^2$. Regimes $(g, \mathrm{act\_scale}, c_d)$: $A:(1.00, +1.00, 0.15)$, $B:(1.00, -1.00, 0.15)$, $C:(1.08, +0.85, 0.18)$. Linearity bounds: zero-action 0.43, best clipped-affine 114.14 ($w=[-7.6749,-1.3939], b=0.0049$), SB3 PPO 15k: $A_1=273.73, B=294.18, C=132.35$ ($\mathrm{raw\_r}=0.417$, $\mathrm{norm\_r}=0.416$).
   \item \textbf{Zero-oracle assertion:} \texttt{info == \{\}} verified on every reset and step across both tracks.
 \end{itemize}
 
@@ -291,9 +281,21 @@ Tables~\ref{tab:perseed_t1} and~\ref{tab:perseed_t2} report all 55 individual be
 \input{tables/paper1_perseed_tables.tex}
 
 \FloatBarrier
+\section{Out-of-Process OS Sandbox Prototype}
+\label{app:sandbox}
+
+\small
+Tracks~1--2 execute interpreted Rust-VM bytecode in-process. To validate OS-level isolation for future native-code backends, \texttt{rust-fault-sandbox/} runs out-of-process child test binaries inside Win32 Job Objects (\texttt{JOB\_OBJECT\_LIMIT\_KILL\_ON\_JOB\_CLOSE}, 64\,MB commit cap, 50\,ms watchdog, suppressed \texttt{WerFault.exe} dialogs, and \texttt{PAGE\_READONLY} shared memory). Over a 100k-tick soak, Table~\ref{tab:sandbox_soak} shows 20/20 injected faults contained cleanly with zero host crashes and zero leaked child processes. Every Win32 primitive maps directly to Linux equivalents: Job Objects $\leftrightarrow$ \texttt{cgroups v2}, read-only shared memory $\leftrightarrow$ \texttt{mprotect(PROT\_READ)}, and syscall filtering $\leftrightarrow$ \texttt{seccomp-bpf}.
+\normalsize
+
+\input{tables/paper1_sandbox_table.tex}
+
+\clearpage
+
+\FloatBarrier
 \begingroup
 \footnotesize
-\setlength{\itemsep}{1.5pt}
+\setlength{\itemsep}{0.4pt}
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup

@@ -396,24 +396,24 @@ def compute_stats(aud: List[Dict], fs: List[Dict], bnd: Dict, t1: List[Dict], t2
 
 
 def make_fig1_architecture() -> None:
-    """Figure 1: APTO-v6 lifecycle, clearly distinguishing Tier-1 In-VM Verification
-    from the standalone Tier-2 Win32 OS Sandbox soak harness, with accurate boundary naming.
+    """Figure 1: Focused APTO-v6 lifecycle (Python learning -> In-VM Verify -> Rust-VM cruise + archive).
+    Standalone Tier-2 OS sandbox prototype is documented separately in Appendix D.
     """
-    fig, ax = plt.subplots(figsize=(11.6, 5.25))
-    ax.set_xlim(0, 12.4)
-    ax.set_ylim(0, 5.85)
+    fig, ax = plt.subplots(figsize=(11.2, 4.95))
+    ax.set_xlim(0, 12.1)
+    ax.set_ylim(0, 5.55)
     ax.axis("off")
 
-    def box(x, y, w, h, title, body, fc, ec, title_color="#111111", title_y_off=0.15, body_y_off=-0.28, ls="-"):
+    def box(x, y, w, h, title, body, fc, ec, title_color="#111111", title_y_off=0.15, body_y_off=-0.28):
         p = FancyBboxPatch(
             (x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.14",
-            facecolor=fc, edgecolor=ec, linewidth=1.55, linestyle=ls, zorder=2,
+            facecolor=fc, edgecolor=ec, linewidth=1.55, zorder=2,
         )
         ax.add_patch(p)
         ax.text(x + w / 2, y + h - title_y_off, title, ha="center", va="top",
-                fontsize=8.55, fontweight="bold", color=title_color, linespacing=1.18, zorder=3)
+                fontsize=8.65, fontweight="bold", color=title_color, linespacing=1.18, zorder=3)
         ax.text(x + w / 2, y + h / 2 + body_y_off, body, ha="center", va="center",
-                fontsize=7.2, color="#222222", linespacing=1.34, zorder=3)
+                fontsize=7.3, color="#222222", linespacing=1.35, zorder=3)
 
     def arrow(x1, y1, x2, y2, label="", col="#333333", ls="-", rad=0.0, lpos=None, lcol=None, lbg="white"):
         arr = FancyArrowPatch(
@@ -425,107 +425,96 @@ def make_fig1_architecture() -> None:
         ax.add_patch(arr)
         if label:
             lx, ly = lpos if lpos is not None else ((x1 + x2) / 2, (y1 + y2) / 2 + 0.20)
-            ax.text(lx, ly, label, ha="center", va="center", fontsize=6.85, fontweight="bold",
+            ax.text(lx, ly, label, ha="center", va="center", fontsize=6.9, fontweight="bold",
                     color=lcol if lcol else col,
                     bbox=dict(boxstyle="round,pad=0.14", fc=lbg, ec="none", alpha=0.96), zorder=5)
 
-    # Top title banner
-    ax.text(6.2, 5.62, "APTO-v6 Metabolic Compilation Lifecycle & Verification Boundaries",
-            ha="center", va="center", fontsize=11.0, fontweight="bold", color=OI["black"])
+    ax.text(6.05, 5.33, "APTO-v6 Metabolic Compilation Lifecycle",
+            ha="center", va="center", fontsize=11.2, fontweight="bold", color=OI["black"])
 
-    # L-shaped dashed boundary for Native Rust Reflex & Monitor (in-process via ctypes, zero learner wakeups)
+    # L-shaped dashed boundary around Rust-VM execution, verification, monitor, and archive
     l_pts = [
-        (5.32, 4.62), (12.14, 4.62), (12.14, 0.14),
-        (3.04, 0.14), (3.04, 1.72), (5.32, 1.72),
+        (5.16, 4.38), (11.88, 4.38), (11.88, 0.14),
+        (2.86, 0.14), (2.86, 1.66), (5.16, 1.66),
     ]
     os_l = Polygon(
         l_pts, closed=True, facecolor="#F4F8FB", edgecolor=OI["blue"],
         linewidth=1.5, linestyle="--", joinstyle="round", zorder=1,
     )
     ax.add_patch(os_l)
-    ax.text(8.73, 4.49, "Native Rust Reflex & Monitor Boundary (Zero Learner Wakeups)",
+    ax.text(8.52, 4.24, "Native Rust Reflex & Monitor Boundary (Zero Learner Wakeups)",
             ha="center", va="top", fontsize=7.65, fontweight="bold", color=OI["blue"], zorder=2)
 
     # Row 1: Main lifecycle pipeline
-    box(0.22, 2.54, 2.08, 1.66,
-        "ADAPT\n(Plastic Teacher)",
-        "PPOAdaptTeacher [64, 64]\nOnline learning on novel\nregimes (noise-free μ(s)\nfor distillation targets)",
+    box(0.22, 2.38, 2.04, 1.62,
+        "ADAPT\n(Plastic Learner)",
+        "Pure-NumPy PPO [64, 64]\nOnline learning on novel\nregimes (noise-free μ(s)\nfor distillation targets)",
         "#FFF4E5", OI["orange"], "#8A5200")
 
-    box(2.74, 2.54, 2.12, 1.66,
+    box(2.68, 2.38, 2.08, 1.62,
         "PTGE Compiler\n(Pareto Select)",
-        "Linear · STLSQ · IF_GT\nCompact-Tanh MLP\n≤ 128 ops · ≤ 32 consts\nHeld-out NMSE ≤ 0.08",
+        "Linear · Algebraic · Split\nCompact tanh MLP\n≤ 128 ops · ≤ 32 consts\nHeld-out NMSE ≤ 0.08",
         "#F5EEF8", OI["purple"], "#6C3483")
 
-    box(5.52, 2.54, 1.98, 1.66,
-        "Tier-1 In-VM Verify\n(Tracks 1–2 Inline)",
-        "Disposable Rust-VM handle\nParity check (< 1e-4)\nExtreme ±1e6 & clip gate\nNaN / Inf trap (0x00000002)",
+    box(5.38, 2.38, 1.94, 1.62,
+        "In-VM Verify\n(Pre-Promote)",
+        "Disposable Rust-VM handle\nParity check (< 1e-4)\nExtreme ±1e6 & clip gate\nNaN / Inf trap",
         "#EBF5FB", OI["blue"], "#004E7C")
 
-    box(7.86, 2.54, 1.88, 1.66,
+    box(7.68, 2.38, 1.84, 1.62,
         "SHADOW_VERIFY\n(Live Trial)",
-        "500–600 steps (aligned)\n≥ 88% teacher rps\nFall cap + 0 VM faults\nNo archive save yet",
+        "500–600 steps (aligned)\n≥ 88% teacher return/step\nFall cap + 0 VM faults\nNo archive save yet",
         "#E8F8F5", OI["green"], "#00694C")
 
-    box(10.12, 2.54, 1.80, 1.66,
+    box(9.88, 2.38, 1.78, 1.62,
         "FULL_CRUISE\n(Rust-VM Bytecode)",
         "Interpreted bounded VM\n0.125s / 100k ticks (pure)\n87.7× standalone / 137.2×\nmarginal; learner parked",
         "#E8F6F3", OI["green"], "#005940")
 
-    # Separate companion badge: Tier-2 Win32 OS Sandbox (standalone out-of-process soak harness)
-    box(0.22, 0.28, 2.52, 1.22,
-        "Tier-2 Win32 OS Sandbox\n(Standalone Fault Soak)",
-        "Out-of-process test binaries\nJob Object: 50 ms · 64 MB RAM\nPAGE_READONLY shared memory\n20/20 faults contained (0 crashes)",
-        "#EEF2F7", "#4A5568", "#2D3748", title_y_off=0.14, body_y_off=-0.26, ls="-.")
-
     # Row 2 inside Rust boundary: Always-on sensor + Archive
-    box(3.26, 0.30, 3.38, 1.22,
+    box(3.10, 0.30, 3.38, 1.18,
         "Decoupled Rust DynMonitor (Always-On)",
-        "Peak-var floor · 3.5σ jump skip · 14/16 trimmed linear\nZero-change persistence check (blocks ±act / blurry)\nActive in ADAPT, SHADOW_VERIFY & FULL_CRUISE",
-        "#FDEDEC", OI["vermilion"], "#963E00", title_y_off=0.16, body_y_off=-0.18)
+        "Peak-var floor · jump skipping · 14/16 trimmed linear\nZero-change persistence check (blocks blurry/±act)\nActive in ADAPT, SHADOW_VERIFY & FULL_CRUISE",
+        "#FDEDEC", OI["vermilion"], "#963E00", title_y_off=0.15, body_y_off=-0.18)
 
-    box(7.52, 0.30, 3.52, 1.22,
-        "GermlineArchive(8) — Zero-Wake Recall",
-        "Pre-allocated (mon_w, obs_mu/std, prog, consts)\nPer-slot (rps, falls) baseline · recall blacklist\nHot-swaps inside Rust with 0 ADAPT wakeups",
-        "#EAF2F8", OI["blue"], "#004E7C", title_y_off=0.16, body_y_off=-0.18)
+    box(7.32, 0.30, 3.48, 1.18,
+        "8-Slot Skill Archive (Zero-Wake Recall)",
+        "Pre-allocated (mon_w, obs_mu/std, prog, consts)\nPer-slot saved baseline · recall blacklist\nHot-swaps inside Rust with 0 learner wakeups",
+        "#EAF2F8", OI["blue"], "#004E7C", title_y_off=0.15, body_y_off=-0.18)
 
     # Forward arrows along Row 1
-    arrow(2.32, 3.37, 2.72, 3.37)
-    arrow(4.88, 3.37, 5.50, 3.37)
-    arrow(7.52, 3.37, 7.84, 3.37)
-    arrow(9.76, 3.37, 10.10, 3.37, label="pass", col=OI["green"], lpos=(9.93, 3.62))
+    arrow(2.28, 3.19, 2.66, 3.19)
+    arrow(4.78, 3.19, 5.36, 3.19)
+    arrow(7.34, 3.19, 7.66, 3.19)
+    arrow(9.54, 3.19, 9.86, 3.19, label="pass", col=OI["green"], lpos=(9.70, 3.44))
 
-    # Reject arrow cleanly ABOVE dashed boundary (orthogonal bracket — zero overlap)
-    ax.plot([8.80, 8.80, 1.26, 1.26], [4.22, 5.02, 5.02, 4.30], color=OI["gray"], ls="--", lw=1.45, zorder=4)
-    arrow(1.26, 4.36, 1.26, 4.22, col=OI["gray"], ls="-")
-    ax.text(5.03, 5.02, "shadow reject / cooldown", ha="center", va="center", fontsize=7.1, fontweight="bold",
+    # Reject arrow cleanly ABOVE dashed boundary
+    ax.plot([8.60, 8.60, 1.24, 1.24], [4.02, 4.76, 4.76, 4.08], color=OI["gray"], ls="--", lw=1.45, zorder=4)
+    arrow(1.24, 4.14, 1.24, 4.02, col=OI["gray"], ls="-")
+    ax.text(4.92, 4.76, "shadow reject / cooldown", ha="center", va="center", fontsize=7.1, fontweight="bold",
             color=OI["gray"], bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.96), zorder=5)
 
-    # FULL_CRUISE -> DynMonitor (routed cleanly in the horizontal corridor; label placed LEFT of x=8.80!)
-    ax.plot([10.56, 10.56, 5.80], [2.52, 1.92, 1.92], color=OI["vermilion"], lw=1.45, zorder=4)
-    arrow(5.80, 1.92, 5.80, 1.54, col=OI["vermilion"], ls="-")
-    ax.text(7.05, 1.92, "every tick: (obs, act, obs')", ha="center", va="center", fontsize=6.85,
+    # FULL_CRUISE -> DynMonitor
+    ax.plot([10.34, 10.34, 5.62], [2.36, 1.88, 1.88], color=OI["vermilion"], lw=1.45, zorder=4)
+    arrow(5.62, 1.88, 5.62, 1.50, col=OI["vermilion"], ls="-")
+    ax.text(6.92, 1.88, "every tick: (obs, act, obs')", ha="center", va="center", fontsize=6.85,
             fontweight="bold", color=OI["vermilion"],
             bbox=dict(boxstyle="round,pad=0.13", fc="#F4F8FB", ec="none", alpha=0.98), zorder=5)
 
-    # Save slot arrow from SHADOW_VERIFY straight down to GermlineArchive crossing cleanly under orange bus
-    arrow(8.80, 2.52, 8.80, 1.54, label="save slot", col=OI["green"], ls=":", lpos=(9.34, 2.22), lbg="#F4F8FB")
-    ax.plot([8.80, 8.80], [1.86, 1.98], color="#F4F8FB", lw=4.0, zorder=4.2)
-    ax.plot([8.66, 8.94], [1.92, 1.92], color=OI["vermilion"], lw=1.45, zorder=4.5)
+    # Save slot arrow crossing cleanly under orange bus
+    arrow(8.60, 2.36, 8.60, 1.50, label="save slot", col=OI["green"], ls=":", lpos=(9.14, 2.10), lbg="#F4F8FB")
+    ax.plot([8.60, 8.60], [1.82, 1.94], color="#F4F8FB", lw=4.0, zorder=4.2)
+    ax.plot([8.46, 8.74], [1.88, 1.88], color=OI["vermilion"], lw=1.45, zorder=4.5)
 
-    # DynMonitor -> GermlineArchive probe arrow
-    arrow(6.66, 0.91, 7.50, 0.91, label="probe", col=OI["vermilion"], lpos=(7.08, 1.15), lbg="#F4F8FB")
+    # DynMonitor -> Archive probe arrow
+    arrow(6.50, 0.89, 7.30, 0.89, label="probe", col=OI["vermilion"], lpos=(6.90, 1.13), lbg="#F4F8FB")
 
-    # GermlineArchive -> FULL_CRUISE zero-wake hot-swap arrow along right side
-    arrow(11.06, 1.12, 11.36, 2.52, label="zero-wake\nhot-swap", col=OI["blue"], rad=0.18, lpos=(11.66, 1.80), lbg="#F4F8FB")
+    # Archive -> FULL_CRUISE zero-wake hot-swap arrow
+    arrow(10.82, 1.08, 11.12, 2.36, label="zero-wake\nhot-swap", col=OI["blue"], rad=0.18, lpos=(11.42, 1.72), lbg="#F4F8FB")
 
-    # Regime-shift trigger / Watchdog demote back to ADAPT (routed cleanly outside Tier-2 box)
-    arrow(3.24, 1.24, 1.48, 2.52, label="regime-shift trigger /\nWatchdog demote + reset",
-          col=OI["vermilion"], ls="-", rad=-0.12, lpos=(1.94, 1.88), lbg="white")
-
-    # Note connecting standalone Tier-2 box conceptually to compiled-artifact testing
-    ax.text(1.48, 0.12, "Independent soak (not inline in Tracks 1–2)", ha="center", va="center",
-            fontsize=6.3, style="italic", color="#4A5568")
+    # Novel shift / Watchdog demote back to ADAPT
+    arrow(3.08, 1.05, 1.24, 2.36, label="regime-shift trigger /\nWatchdog demote + reset",
+          col=OI["vermilion"], ls="-", rad=-0.16, lpos=(1.62, 1.38), lbg="white")
 
     fig.tight_layout(pad=0.22)
     for stem in ("fig1_architecture_lifecycle", "fig3_architecture_lifecycle"):
@@ -747,6 +736,34 @@ def make_fig3_track2_faults(st: Dict) -> None:
     fig.savefig(FIG_DIR / "fig2_nonlqr_and_faults.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
+    # Clean standalone Track 2 non-LQR figure (no fault soak panel mixed in)
+    fig2, ax = plt.subplots(figsize=(6.8, 3.6))
+    for i, (ag, lbl, col) in enumerate(plot_ags):
+        means = [st["t2_agg"][ag]["regimes"][rg][0] for rg in regimes]
+        stds = [st["t2_agg"][ag]["regimes"][rg][1] for rg in regimes]
+        ax.bar(
+            x + (i - 1.5) * w, means, width=w, color=col, edgecolor="white", linewidth=0.5,
+            yerr=stds, capsize=2.2, error_kw={"elinewidth": 0.9, "ecolor": "#333333"}, label=lbl, zorder=3,
+        )
+    for bi, tag in [(1, f"{st['t2_b_lead']:.2f}× vs PPO"), (4, f"{st['t2_b2_lead']:.2f}× vs PPO")]:
+        ax.axvspan(bi - 0.45, bi + 0.45, color=OI["orange"], alpha=0.10, zorder=1)
+        ax.text(bi, 355, f"inv.\n{tag}", ha="center", va="top", fontsize=7.3, color="#8A5200", fontweight="bold")
+    ax.axhline(0.0, color="#333333", linewidth=0.8, zorder=2)
+    ax.set_xticks(x)
+    ax.set_xticklabels(regimes, fontweight="bold")
+    ax.set_ylabel("Mean Episode Return (5-seed ± 1 SD)")
+    ax.set_title("Track 2: Underactuated Nonlinear Pendulum (Per-Regime Return)")
+    ax.set_ylim(-60, 368)
+    ax.legend(
+        loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4,
+        frameon=True, framealpha=0.96, edgecolor="#dddddd", fontsize=7.6, columnspacing=1.0, handletextpad=0.45,
+    )
+    ax.grid(axis="y", color="#eeeeee", linewidth=0.7, zorder=0)
+    fig2.tight_layout()
+    fig2.savefig(FIG_DIR / "fig2_track2_returns.pdf", bbox_inches="tight")
+    fig2.savefig(FIG_DIR / "fig2_track2_returns.png", dpi=300, bbox_inches="tight")
+    plt.close(fig2)
+
 
 def make_fig4_timeline_and_breakdown(st: Dict) -> None:
     """Figure 4: (A) Track 1 Sleep/Wake metabolic timeline (0->100k, 5-seed mean) + ZWR markers,
@@ -947,10 +964,10 @@ def make_tables_and_manifest(st: Dict, integ: Dict) -> None:
     tex_main = "\n".join([
         "% Generated by scripts/make_paper1_artifacts.py.",
         "",
-        "% Table 1: Silicon Floor Audit + Live OS Fault Containment",
+        "% Table 1: Single-threaded cruising cost breakdown",
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Top: Single-threaded cruising cost breakdown (100k steps, \\texttt{InvertedPendulum-v5}). Bottom: Standalone out-of-process Tier-2 fault soak (100k ticks in 0.457\\,s, max RSS $\\Delta=+536$\\,KB, 0 host crashes, \\texttt{ActivePIDs=0}).}",
+        "\\caption{Single-threaded cruising cost breakdown (100k steps, \\texttt{InvertedPendulum-v5}).}",
         "\\label{tab:silicon_faults}",
         "\\setlength{\\tabcolsep}{4pt}",
         "\\resizebox{\\columnwidth}{!}{%",
@@ -965,15 +982,6 @@ def make_tables_and_manifest(st: Dict, integ: Dict) -> None:
         f"\\mbox{{\\texttt{{Py\\_ctypes\\_Plus\\_Env\\_100k}}}} & {m['t_ct_env']:.3f} & 3.881 & {m['p50_ct_env_ms']:.4f}\\,ms \\\\",
         f"Marginal cruise vs.\\ PPO budget & {m['marginal']:.3f} & --- & {m['marginal_speedup']:.1f}$\\times$ \\\\",
         f"Standalone cruise vs.\\ PPO budget & {m['t_ct_only']:.3f} & --- & {m['standalone_speedup']:.1f}$\\times$ \\\\",
-        "\\midrule",
-        "Fault Class (Tier / Exit Code) & Contained & Recovery (ms) & Host Crash \\\\",
-        "\\midrule",
-        f"\\mbox{{\\texttt{{access\\_violation}}}} (Tier-2 / \\texttt{{{fc['access_violation']['code']}}}) & {fc['access_violation']['contained']}/{fc['access_violation']['n']} & {fc['access_violation']['min_ms']:.2f}--{fc['access_violation']['max_ms']:.2f} & 0 \\\\",
-        f"\\mbox{{\\texttt{{infinite\\_loop}}}} (Tier-2 / \\texttt{{{fc['infinite_loop']['code']}}}) & {fc['infinite_loop']['contained']}/{fc['infinite_loop']['n']} & {fc['infinite_loop']['min_ms']:.2f}--{fc['infinite_loop']['max_ms']:.2f} & 0 \\\\",
-        f"\\mbox{{\\texttt{{ram\\_bomb}}}} (Tier-2 / \\texttt{{{fc['ram_bomb']['code']}}}) & {fc['ram_bomb']['contained']}/{fc['ram_bomb']['n']} & {fc['ram_bomb']['min_ms']:.2f}--{fc['ram_bomb']['max_ms']:.2f} & 0 \\\\",
-        f"\\mbox{{\\texttt{{nan\\_inject}}}} (Tier-1 / \\texttt{{{fc['nan_inject']['code']}}}) & {fc['nan_inject']['contained']}/{fc['nan_inject']['n']} & {fc['nan_inject']['min_ms']:.3f} & 0 \\\\",
-        "\\midrule",
-        f"Total Soak (100k ticks, {fsum['soak_wall_s']:.3f}\\,s) & {fsum['total_contained']}/{fsum['total_faults_injected']} & max {fsum['max_recovery_ms']:.2f} & {fsum['host_crashes']} \\\\",
         "\\bottomrule",
         "\\end{tabular}}",
         "\\end{table}",
@@ -1078,18 +1086,43 @@ def make_tables_and_manifest(st: Dict, integ: Dict) -> None:
         "",
     ])
 
+    tex_sandbox = "\n".join([
+        "% Generated by scripts/make_paper1_artifacts.py (Appendix D sandbox table).",
+        "\\begin{table}[h]",
+        "\\centering",
+        "\\caption{Standalone out-of-process OS sandbox soak (100k ticks in 0.457\\,s, max RSS $\\Delta=+536$\\,KB, 0 host crashes, \\texttt{ActivePIDs=0}).}",
+        "\\label{tab:sandbox_soak}",
+        "\\setlength{\\tabcolsep}{4pt}",
+        "\\resizebox{\\columnwidth}{!}{%",
+        "\\begin{tabular}{lrrr}",
+        "\\toprule",
+        "Fault Class (Exit Code) & Contained & Recovery (ms) & Host Crash \\\\",
+        "\\midrule",
+        f"\\mbox{{\\texttt{{access\\_violation}}}} (\\texttt{{{fc['access_violation']['code']}}}) & {fc['access_violation']['contained']}/{fc['access_violation']['n']} & {fc['access_violation']['min_ms']:.2f}--{fc['access_violation']['max_ms']:.2f} & 0 \\\\",
+        f"\\mbox{{\\texttt{{infinite\\_loop}}}} (\\texttt{{{fc['infinite_loop']['code']}}}) & {fc['infinite_loop']['contained']}/{fc['infinite_loop']['n']} & {fc['infinite_loop']['min_ms']:.2f}--{fc['infinite_loop']['max_ms']:.2f} & 0 \\\\",
+        f"\\mbox{{\\texttt{{ram\\_bomb}}}} (\\texttt{{{fc['ram_bomb']['code']}}}) & {fc['ram_bomb']['contained']}/{fc['ram_bomb']['n']} & {fc['ram_bomb']['min_ms']:.2f}--{fc['ram_bomb']['max_ms']:.2f} & 0 \\\\",
+        f"\\mbox{{\\texttt{{nan\\_inject}}}} (in-VM / \\texttt{{{fc['nan_inject']['code']}}}) & {fc['nan_inject']['contained']}/{fc['nan_inject']['n']} & {fc['nan_inject']['min_ms']:.3f} & 0 \\\\",
+        "\\midrule",
+        f"Total (100k ticks, {fsum['soak_wall_s']:.3f}\\,s) & {fsum['total_contained']}/{fsum['total_faults_injected']} & max {fsum['max_recovery_ms']:.2f} & {fsum['host_crashes']} \\\\",
+        "\\bottomrule",
+        "\\end{tabular}}",
+        "\\end{table}",
+        "",
+    ])
+
     (TAB_DIR / "paper1_tables.tex").write_text(tex_main, encoding="utf-8")
     (TAB_DIR / "paper1_perseed_tables.tex").write_text(tex_perseed, encoding="utf-8")
+    (TAB_DIR / "paper1_sandbox_table.tex").write_text(tex_sandbox, encoding="utf-8")
 
-    # Strict programmatic cross-check for every headline value & code typo guard
+    # Cross-check key headline tokens across main tables + Appendix D sandbox table
     expected_tokens = [
         "307.2", "99,692.8", "6,067.1", "1,177.6", "98,822.4",
         "2,631.7", "9,650.6", "64.359", "87.7", "137.2",
-        "0xC0000005", "0xDEADC0DE", "0xC0000017", "0x00000002",
-        "Linear-LQR-Best", "20/20", "+536",
+        "Linear-LQR-Best",
     ]
-    missing = [tok for tok in expected_tokens if tok not in tex_main]
-    assert not missing, f"Missing expected tokens in paper1_tables.tex: {missing}"
+    expected_sb = ["0xC0000005", "0xDEADC0DE", "0xC0000017", "0x00000002", "20/20", "+536"]
+    missing = [tok for tok in expected_tokens if tok not in tex_main] + [tok for tok in expected_sb if tok not in tex_sandbox]
+    assert not missing, f"Missing expected tokens in tables: {missing}"
     assert "PP0" not in tex_main and "64.3598" not in tex_main and "0xDEADCODE" not in tex_main
 
     manifest = {

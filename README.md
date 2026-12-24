@@ -22,14 +22,14 @@
 
 Standard continual reinforcement learning (CRL) agents pay an **always-on neural rent**: even during long stationary intervals, they keep executing Python orchestration, neural inference, and gradient updates on every step.
 
-**APTO-v6** eliminates that rent through **Metabolic Compilation** — distilling converged plastic neural policies into compact, fixed-budget **interpreted Rust-VM bytecode reflexes** (≤ 128 ops, ≤ 32 constants) verified inline (**Tier-1 In-VM Verify** + live shadow trial), watched continuously by a decoupled native dynamics monitor with zero-wake `GermlineArchive(8)` recall. **Tier-2 Win32 OS Sandbox** containment is validated independently in a standalone out-of-process fault soak using adversarial native test binaries.
+**APTO-v6** eliminates that rent through **Metabolic Compilation** — distilling converged plastic neural policies into compact, fixed-budget **interpreted Rust-VM bytecode reflexes** (≤ 128 ops, ≤ 32 constants) verified inline (**In-VM Verify** + live shadow trial), watched continuously by a decoupled native dynamics monitor with zero-wake 8-slot archive recall.
 
 ---
 
 ## Architecture & Lifecycle
 
 ![APTO-v6 Metabolic Compilation Lifecycle](figures/fig1_architecture_lifecycle.png)
-*Figure 1: Five-stage APTO-v6 lifecycle separating Python learning (`ADAPT`/`PTGE`) from the Native Rust Reflex & Monitor Boundary (zero learner wakeups), alongside the standalone Tier-2 Win32 OS Sandbox fault soak.*
+*Figure 1: APTO-v6 lifecycle separating Python learning (`ADAPT`/`PTGE`) from the Native Rust Reflex & Monitor Boundary (zero learner wakeups). A standalone out-of-process OS sandbox prototype for future native-code backends is documented in Appendix D of `paper1_draft.pdf`.*
 
 ### Three-Mode Amdahl's Law
 
@@ -52,13 +52,13 @@ All runs use single-threaded (`1t`) Win32 Job Object CPU accounting (`QueryInfor
 | **Cruising Cost (`100k` ticks)** | **`0.734 s` standalone (`87.7×`)** / **`0.469 s` marginal (`137.2×`)** vs. `64.359 s` PPO budget; `0.125 s` pure Rust VM (`1.132 µs/tick`) |
 | **Track 1 (`InvertedPendulum-v5`, 5 seeds)** | **`5.97×`** faster (`2.54×` framework gap + **`2.35×`** same-learner compilation) & **`22.37×`** fewer falls vs. SB3 `PPO`; **`7.38×`** faster & **`6.89×`** fewer falls vs. `PPO-Archive` (`p_perm = 0.0625`); `t_cross = 2k` vs. `PPO`, `10k` vs. `NoCruise` |
 | **Track 2 (`UnderactuatedPend-v6`, 5 seeds)** | **`2.0×`** reward over `Linear-LQR-Best` (`raw_r = 0.417`), **`4.03×`** faster than `PPO` (`3.77×` framework gap + `1.07×` same-learner), **`3.91×` / `2.79×`** on polarity-inverted `B` / `B2`; `-16.2%` deficit vs. `PPO` (CI crosses zero) |
-| **Standalone Fault Soak (`100k`, `0.457 s`)** | **`20/20` (`100%`) contained** (`0xC0000005`, `0xDEADC0DE`, `0xC0000017`, `0x00000002`), **`0`** host crashes, max RSS `Δ = +536 KB`, **`0`** leaked PIDs |
+| **Appendix D Sandbox Prototype (`100k`)** | **`20/20`** injected faults isolated out-of-process (`0` host crashes, `+536 KB` max RSS, `0` leaked PIDs) |
 
 ![Track 1 Silicon Crossover and Three-Mode Amdahl's Law](figures/fig1_metabolic_crossover.png)
 *Figure 2: (A) Track 1 cumulative OS CPU-seconds (5-seed mean ± 1 SD). (B) Exact three-mode Amdahl's Law (`1 / f_adapt`) bounding both Track 1 and Track 2.*
 
 ![Track 1 Sleep/Wake Timeline and Speedup Breakdown](figures/fig4_timeline_and_breakdown.png)
-*Figure 4: (A) Mean time spent in `FULL_CRUISE` (`85.4%`), `SHADOW_VERIFY` (`1.3%`), and `ADAPT` (`13.3%`) across Track 1 with exact zero-wake recall counts. (B) OS CPU breakdown separating PyTorch-vs.-NumPy framework overhead from compilation speedup on both tracks.*
+*Figure 3: (A) Mean time spent in `FULL_CRUISE` (`85.4%`), `SHADOW_VERIFY` (`1.3%`), and `ADAPT` (`13.3%`) across Track 1 with exact zero-wake recall counts. (B) OS CPU breakdown separating PyTorch-vs.-NumPy framework overhead from compilation speedup on both tracks.*
 
 ### Track 1 — `InvertedPendulum-v5` (`100k`, 5 abrupt flips, seeds `0..4`, Mean ± SD)
 
@@ -74,8 +74,8 @@ All runs use single-threaded (`1t`) Win32 Job Object CPU accounting (`QueryInfor
 
 ### Track 2 — `UnderactuatedPend-v6` (Non-LQR, `raw_r = 0.417`, seeds `0..4`, Mean ± SD)
 
-![Track 2 Non-LQR Continual Adaptation and Live Win32 OS Fault Containment](figures/fig2_nonlqr_and_faults.png)
-*Figure 3: (A) Track 2 per-regime returns highlighting polarity-inverted `B`/`B2` (`3.91×` / `2.79×` vs. `PPO`). (B) Standalone 100k-tick out-of-process fault containment latency (`20/20`, `0` host crashes, max RSS `Δ = +536 KB`).*
+![Track 2 Non-LQR Per-Regime Returns](figures/fig2_track2_returns.png)
+*Figure 4: Track 2 per-regime returns highlighting polarity-inverted `B`/`B2` (`3.91×` / `2.79×` vs. `PPO`).*
 
 | Agent | CumRew ↑ | `B` / `B2` | OS CPU (s) ↓ | Rew/CPU-s ↑ | FLOPs/step | Cruise% | Rec/ZWR | TF |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: |
@@ -120,12 +120,13 @@ apto-metabolic-compilation/
 ├── figures/
 │   ├── fig1_architecture_lifecycle.{pdf,png}
 │   ├── fig1_metabolic_crossover.{pdf,png}
-│   ├── fig2_nonlqr_and_faults.{pdf,png}
+│   ├── fig2_track2_returns.{pdf,png}
 │   ├── fig3_architecture_lifecycle.{pdf,png}
 │   └── fig4_timeline_and_breakdown.{pdf,png}
 ├── tables/
 │   ├── paper1_tables.tex             # Generated Tables 1–5 (Boot + t CIs + p_perm)
 │   ├── paper1_perseed_tables.tex     # Generated Appendix C (55 per-seed rows)
+│   ├── paper1_sandbox_table.tex      # Generated Appendix D (OS sandbox prototype)
 │   └── audit_manifest.json           # Machine-readable summary stats
 ├── telemetry/                        # Raw benchmark JSONL/JSON logs
 ├── apto-stage6/                      # Rust VM, Win32 fault sandbox, Python agent & tests
