@@ -1,4 +1,4 @@
-"""Sequential Win32 Job-Object-metered runner for Milestone 6.1 (`100k` steps, `1t`).
+"""Sequential Win32 Job-Object-metered runner for Track 1 (`100k` steps, `1t`).
 
 Anchors each agent's `2,000`-step Figure 1 `cum_cpu_s` curve to the exact out-of-band
 Job Object `OS CPU-s`, reports Amdahl's Law routine fraction `f`, exact Crossover Step

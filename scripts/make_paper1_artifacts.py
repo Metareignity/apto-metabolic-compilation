@@ -108,7 +108,7 @@ def paired_stats(a: List[float], b: List[float], n_boot: int = 10_000, seed: int
 
 def verify_integrity(aud: List[Dict], fs: List[Dict], bnd: Dict, t1: List[Dict], t2: List[Dict]) -> Dict:
     """Validate expected row counts, thread factors, and containment summaries."""
-    assert len(aud) == 5, f"Expected 5 M6.0 audit rows, got {len(aud)}"
+    assert len(aud) == 5, f"Expected 5 cruising-cost audit rows, got {len(aud)}"
     assert max(r["active_procs_after_exit"] for r in aud) == 0
 
     assert len(t1) == 25, f"Expected 25 Track 1 rows, got {len(t1)}"
@@ -1181,7 +1181,7 @@ def main() -> int:
     make_tables_and_manifest(st, integ)
 
     print("[OK] All integrity checks passed (0 mismatches)")
-    print(f"M6.0: standalone={st['m60']['standalone_speedup']:.1f}x marginal={st['m60']['marginal_speedup']:.1f}x")
+    print(f"Cruising audit: standalone={st['m60']['standalone_speedup']:.1f}x marginal={st['m60']['marginal_speedup']:.1f}x")
     print(f"T1 t_cross vs PPO: mean={st['t1_tcross']['vs_ppo_mean']} per_seed={st['t1_tcross']['vs_ppo_seeds']}")
     print(f"T1 t_cross vs NoCruise: mean={st['t1_tcross']['vs_nocruise_mean']} per_seed={st['t1_tcross']['vs_nocruise_seeds']}")
     am = st["amdahl"]

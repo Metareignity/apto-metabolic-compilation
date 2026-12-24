@@ -1,4 +1,4 @@
-"""General Non-LQR PTGE Bytecode Distiller (reusable for M6.2 Track 2).
+"""General Non-LQR PTGE Bytecode Distiller (Tracks 1 and 2).
 
 Compiles compact acyclic programs targeting the full `vm.rs` instruction set:
 `ADD, SUB, MUL, DIV_SAFE, SIN, COS, TANH, RELU, ABS_MUL, IF_GT, CLIP, HALT`.

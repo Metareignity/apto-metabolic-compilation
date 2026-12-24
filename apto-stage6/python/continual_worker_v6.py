@@ -1,4 +1,4 @@
-"""Single-threaded isolated child-process worker for Milestone 6.1 (`100k` steps, `1t`).
+"""Single-threaded isolated child-process worker for Track 1 (`100k` steps, `1t`).
 
 Supports:
 - `APTO-v6`

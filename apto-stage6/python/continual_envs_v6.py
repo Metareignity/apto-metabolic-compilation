@@ -1,4 +1,4 @@
-"""Milestone 6.1 Continual 100k-Step Schedule (`A1 -> B -> C -> A2 -> B2 -> A3`).
+"""Continual 100k-Step Schedule (`A1 -> B -> C -> A2 -> B2 -> A3`).
 
 Track 1 calibration anchor for Paper 1 Figure 1:
 - `InvertedPendulum-v5`: 100,000 steps, 5 unannounced flips at 20k, 35k, 50k, 65k, 80k.

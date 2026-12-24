@@ -1,8 +1,8 @@
-"""Milestone 6.1: Integrated `APTOAgentV6` (`ADAPT` -> `SHADOW_VERIFY` -> `FULL_CRUISE`).
+"""Integrated `APTOAgentV6` (`ADAPT` -> `SHADOW_VERIFY` -> `FULL_CRUISE`).
 
 Teacher-agnostic continual organism wrapping a pluggable `ADAPT` teacher
 (default: pure-NumPy `[64, 64]` `TD3AdaptTeacher`, zero JAX/PyTorch overhead) with:
-- Always-on M6.0 Rust `DynMonitor` (`apto_ptge_vm.dll`) across ALL modes.
+- Always-on Rust `DynMonitor` (`apto_ptge_vm.dll`) across ALL modes.
 - Zero-wake Rust `GermlineArchive(8)` hot-swap (teacher stays parked through all 16 probe steps).
 - General non-LQR `PTGE` distiller (`ptge_distiller.py`, `max_nmse=0.08`) + 500-step live
   `SHADOW_VERIFY` with explicit fall-count guard (`shadow_falls <= max(1, ceil(1.5 * expected_falls_500))`).
@@ -38,7 +38,7 @@ WATCHDOG_PROBE_GRACE_STEPS: int = 120
 
 
 class APTOAgentV6:
-    """Unified Stage 6.1 continual agent (pluggable ADAPT teacher)."""
+    """Unified APTO-v6 continual agent (pluggable ADAPT teacher)."""
 
     def __init__(
         self,
@@ -87,7 +87,7 @@ class APTOAgentV6:
                 seed=self.seed,
             )
 
-        # Always-on M6.0 Rust VM + decoupled pure-kinematics monitor + GermlineArchive(8)
+        # Always-on Rust VM + decoupled pure-kinematics monitor + GermlineArchive(8)
         self.rt = RustPtgeRuntime(obs_dim=self.obs_dim, act_dim=self.act_dim, seed=self.seed + 30_000)
         self.mon_fwd_flops = 2.0 * ((self.obs_dim + self.act_dim) * 32 + 32 * self.obs_dim)
         self.mon_step_flops = 4.0 * self.mon_fwd_flops  # fwd + bwd + update

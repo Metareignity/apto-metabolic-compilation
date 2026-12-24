@@ -1,4 +1,4 @@
-"""Milestone 6.0 Worker & Audit: 100k-step EnvFloor vs. untouched 1t SB3 PPO + 100k FULL_CRUISE benches."""
+"""Cruising-Cost Worker & Audit: 100k-step EnvFloor vs. untouched 1t SB3 PPO + 100k FULL_CRUISE benches."""
 
 import argparse
 import json

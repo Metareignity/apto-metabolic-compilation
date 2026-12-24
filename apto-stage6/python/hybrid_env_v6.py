@@ -1,4 +1,4 @@
-"""Milestone 6.2 Track 2: Underactuated Nonlinear Pendulum (`obs = [theta, theta_dot]`).
+"""Track 2: Underactuated Nonlinear Pendulum (`obs = [theta, theta_dot]`).
 
 Pure raw angle coordinates (ZERO `sin/cos` hint leaked into `obs`!):
 - `ddth = 10.0 * g_scale * sin(th) + 4.1 * act_scale * u - c_d * thd * |thd| - 0.12 * thd`

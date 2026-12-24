@@ -192,7 +192,7 @@ impl MonitorWeights {
 }
 
 /// Pre-allocated archive slot carrying monitor weights + full PTGE bytecode reflex program
-/// so M6.1 zero-wake hot-swaps work without breaking the ABI.
+/// so zero-wake hot-swaps work without breaking the ABI.
 #[derive(Clone, Copy)]
 pub struct ArchiveSlot {
     pub active: bool,
@@ -681,7 +681,7 @@ impl DynMonitor {
     }
 }
 
-/// Unified stateful Stage 6 runtime holding VM + Monitor + GermlineArchive(8) + cached (last_obs, last_act).
+/// Unified stateful runtime holding VM + Monitor + GermlineArchive(8) + cached (last_obs, last_act).
 pub struct Stage6Runtime {
     pub vm: PtgeVm,
     pub monitor: DynMonitor,

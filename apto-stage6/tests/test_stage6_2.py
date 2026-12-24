@@ -1,4 +1,4 @@
-r"""Go/No-Go Verification Suite for Milestone 6.2 (`c:\AGI\apto-stage6\`)."""
+r"""Verification Suite for Track 2 and the OS Fault Sandbox (`apto-stage6/`)."""
 
 import json
 from pathlib import Path

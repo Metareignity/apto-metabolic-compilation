@@ -1,4 +1,4 @@
-r"""Go/No-Go Unit & Integration Tests for Milestone 6.1 (`c:\AGI\apto-stage6\`)."""
+r"""Unit & Integration Tests for Track 1 `APTOAgentV6` (`apto-stage6/`)."""
 
 import json
 from pathlib import Path

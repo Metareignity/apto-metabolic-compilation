@@ -1,4 +1,4 @@
-"""Runs all five Milestone 6.0 100k-step Job-Object-metered measurements into telemetry/stage6_0_audit.jsonl."""
+"""Runs all five 100k-step Job-Object-metered cruising-cost measurements into telemetry/stage6_0_audit.jsonl."""
 
 import json
 import os

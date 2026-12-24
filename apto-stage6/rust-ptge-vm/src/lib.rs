@@ -1,5 +1,5 @@
-//! APTO Stage 6.0: Zero-allocation Rust PTGE Bytecode VM + decoupled pure-kinematics monitor.
-//! Strictly zero external dependencies and zero locked Stage 0-5 mutations.
+//! APTO-v6: Zero-allocation Rust PTGE Bytecode VM + decoupled pure-kinematics monitor.
+//! Strictly zero external dependencies.
 
 pub mod vm;
 pub mod monitor;

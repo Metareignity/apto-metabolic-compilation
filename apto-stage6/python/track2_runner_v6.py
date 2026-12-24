@@ -1,4 +1,4 @@
-r"""Milestone 6.2 Track 2 (`UnderactuatedPend-v6`) 6-Entry `100k` (`1t`) Smoke Runner & Worker.
+r"""Track 2 (`UnderactuatedPend-v6`) 6-Entry `100k` (`1t`) Runner & Worker.
 
 Compares sequentially under Win32 Job Object metering (`--single-thread`, zero oracle leaks):
 - `APTO-v6` (raw `[theta, theta_dot]` teacher -> general `ptge_distiller.py` -> Rust VM + archive)

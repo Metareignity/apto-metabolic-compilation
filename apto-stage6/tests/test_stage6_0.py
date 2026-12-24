@@ -1,4 +1,4 @@
-r"""Go/No-Go Unit Tests for Milestone 6.0 (`c:\AGI\apto-stage6\`)."""
+r"""Unit Tests for the Rust PTGE Bytecode VM and Monitor (`apto-stage6/`)."""
 
 import json
 from pathlib import Path
